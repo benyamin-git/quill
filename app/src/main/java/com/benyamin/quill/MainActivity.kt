@@ -1,19 +1,45 @@
 package com.benyamin.quill
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
 import com.benyamin.quill.notify.EXTRA_CODE
 import com.benyamin.quill.notify.copySensitiveCode
+import com.benyamin.quill.permissions.PermissionMonitor
+import com.benyamin.quill.permissions.PermissionStatus
 import com.benyamin.quill.ui.QuillApp
+import com.benyamin.quill.ui.guide.GuideItem
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val container: AppContainer
         get() = (application as QuillApplication).container
+
+    private lateinit var permissionMonitor: PermissionMonitor
+    private val permissionStatus = mutableStateOf(
+        PermissionStatus(sms = false, notifications = false, contacts = false, battery = false),
+    )
+    private val requestedPermissions = mutableStateOf<Set<GuideItem>>(emptySet())
+    private var pendingPermission: GuideItem? = null
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        pendingPermission?.let { item ->
+            requestedPermissions.value = requestedPermissions.value + item
+        }
+        pendingPermission = null
+        refreshPermissions()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -21,15 +47,47 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        permissionMonitor = PermissionMonitor(this)
+        requestedPermissions.value = savedInstanceState
+            ?.getStringArrayList(KEY_REQUESTED)
+            ?.mapNotNull { name -> GuideItem.entries.firstOrNull { it.name == name } }
+            ?.toSet()
+            ?: emptySet()
+        pendingPermission = savedInstanceState
+            ?.getString(KEY_PENDING)
+            ?.let { name -> GuideItem.entries.firstOrNull { it.name == name } }
+        refreshPermissions()
         copyExternalCode(intent)
         setContent {
-            QuillApp(container, onCopyCode = ::copyCode)
+            QuillApp(
+                container = container,
+                onCopyCode = ::copyCode,
+                status = permissionStatus.value,
+                requested = requestedPermissions.value,
+                onRequest = ::requestPermissions,
+                onOpenSettings = ::openPermissionSettings,
+            )
         }
     }
 
     override fun onResume() {
         super.onResume()
-        container.backfiller.runIfNeeded()
+        refreshPermissions()
+        container.appScope.launch {
+            // A permission granted in the guide must be usable before the first
+            // backfill runs; refreshing also clears the cache when revoked.
+            container.contacts.refresh()
+            container.backfiller.runIfNeeded()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(
+            KEY_REQUESTED,
+            ArrayList(requestedPermissions.value.map { it.name }),
+        )
+        outState.putString(KEY_PENDING, pendingPermission?.name)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -38,11 +96,53 @@ class MainActivity : ComponentActivity() {
         copyExternalCode(intent)
     }
 
+    private fun refreshPermissions() {
+        permissionStatus.value = permissionMonitor.status()
+    }
+
+    private fun requestPermissions(item: GuideItem) {
+        if (item.permissions.isEmpty()) {
+            openPermissionSettings(item)
+            return
+        }
+        pendingPermission = item
+        permissionLauncher.launch(item.permissions.toTypedArray())
+    }
+
+    private fun openPermissionSettings(item: GuideItem) {
+        val intent = if (item == GuideItem.BATTERY) {
+            Intent(
+                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.parse("package:$packageName"),
+            )
+        } else {
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName"),
+            )
+        }
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
+        }
+    }
+
     private fun copyExternalCode(intent: Intent?) {
         intent?.getStringExtra(EXTRA_CODE)?.let(::copyCode)
     }
 
     private fun copyCode(code: String) {
         copySensitiveCode(code)
+    }
+
+    private companion object {
+        const val KEY_REQUESTED = "requested_permissions"
+        const val KEY_PENDING = "pending_permission"
     }
 }
