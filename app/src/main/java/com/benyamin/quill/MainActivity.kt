@@ -24,7 +24,8 @@ class MainActivity : ComponentActivity() {
     private val container: AppContainer
         get() = (application as QuillApplication).container
 
-    private lateinit var permissionMonitor: PermissionMonitor
+    private val permissionMonitor: PermissionMonitor
+        get() = container.permissions
     private val permissionStatus = mutableStateOf(
         PermissionStatus(sms = false, notifications = false, contacts = false, battery = false),
     )
@@ -47,7 +48,6 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        permissionMonitor = PermissionMonitor(this)
         requestedPermissions.value = savedInstanceState
             ?.getStringArrayList(KEY_REQUESTED)
             ?.mapNotNull { name -> GuideItem.entries.firstOrNull { it.name == name } }

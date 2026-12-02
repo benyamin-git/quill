@@ -1,5 +1,6 @@
 package com.benyamin.quill.data
 
+import android.database.sqlite.SQLiteConstraintException
 import com.benyamin.quill.data.db.QuillDatabase
 import com.benyamin.quill.data.model.BalanceEvent
 import com.benyamin.quill.data.model.BankBalance
@@ -43,7 +44,7 @@ class QuillRepository(
     suspend fun addSender(label: String, address: String) {
         val trimmedLabel = label.trim()
         val trimmedAddress = address.trim()
-        senders.insert(
+        val id = senders.insert(
             NewSender(
                 address = trimmedAddress,
                 label = trimmedLabel,
@@ -52,6 +53,7 @@ class QuillRepository(
                 source = SenderSource.MANUAL,
             ),
         )
+        if (id == -1L) throw SQLiteConstraintException("Sender already added")
         bump()
     }
 

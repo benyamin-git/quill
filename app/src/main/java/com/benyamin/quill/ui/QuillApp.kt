@@ -1,10 +1,8 @@
 package com.benyamin.quill.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,8 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -28,6 +25,8 @@ import com.benyamin.quill.ui.guide.GuideScreen
 import com.benyamin.quill.ui.history.HistorySheet
 import com.benyamin.quill.ui.main.MainScreen
 import com.benyamin.quill.ui.main.MainViewModel
+import com.benyamin.quill.ui.settings.SettingsScreen
+import com.benyamin.quill.ui.settings.SettingsViewModel
 import com.benyamin.quill.ui.theme.QuillColors
 import com.benyamin.quill.ui.theme.QuillTheme
 import java.time.ZoneId
@@ -100,7 +99,66 @@ fun QuillApp(
                     },
                 )
             }
-            composable("settings") { Placeholder("Settings") }
+            composable("settings") {
+                val viewModel: SettingsViewModel = viewModel(
+                    factory = SettingsViewModel.Factory(
+                        container.repository,
+                        container.settings,
+                        container.permissions,
+                    ),
+                )
+                val ui by viewModel.state.collectAsStateWithLifecycle()
+                var confirmClear by rememberSaveable { mutableStateOf(false) }
+                LifecycleResumeEffect(Unit) {
+                    viewModel.refreshStatus()
+                    onPauseOrDispose {}
+                }
+                SettingsScreen(
+                    senders = ui.senders,
+                    status = ui.status,
+                    codeNotifications = ui.codeNotifications,
+                    balanceNotifications = ui.balanceNotifications,
+                    balanceCount = ui.balanceCount,
+                    messageCount = ui.messageCount,
+                    onBack = { nav.popBackStack() },
+                    onAddSender = viewModel::addSender,
+                    onRemoveSender = viewModel::removeSender,
+                    onToggleCodes = viewModel::setCodeNotifications,
+                    onToggleBalance = viewModel::setBalanceNotifications,
+                    onOpenGuide = { nav.navigate("guide") },
+                    onClearHistory = { confirmClear = true },
+                )
+                if (confirmClear) {
+                    AlertDialog(
+                        onDismissRequest = { confirmClear = false },
+                        containerColor = QuillColors.Surface2,
+                        titleContentColor = QuillColors.Text,
+                        textContentColor = QuillColors.Text2,
+                        title = { Text("Clear history?") },
+                        text = {
+                            Text(
+                                "This removes balance events and contact messages. " +
+                                    "Bank senders and settings stay.",
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    confirmClear = false
+                                    viewModel.clearHistory()
+                                },
+                            ) {
+                                Text("Clear", color = QuillColors.Loss)
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { confirmClear = false }) {
+                                Text("Cancel", color = QuillColors.Text2)
+                            }
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -109,18 +167,5 @@ private fun NavHostController.replaceWith(route: String) {
     navigate(route) {
         popUpTo(graph.startDestinationId) { inclusive = true }
         launchSingleTop = true
-    }
-}
-
-@Composable
-private fun Placeholder(title: String) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(QuillColors.Background)
-            .statusBarsPadding(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(title, color = QuillColors.Text2)
     }
 }
