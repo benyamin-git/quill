@@ -1,0 +1,179 @@
+package com.benyamin.quill.sms
+
+import com.benyamin.quill.data.model.BalanceKind
+import com.benyamin.quill.data.model.IngestResult
+import com.benyamin.quill.data.model.NewSender
+import com.benyamin.quill.data.model.SenderSource
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class SmsIngestorTest {
+    private lateinit var senders: FakeSenderStore
+    private lateinit var balances: FakeBalanceStore
+    private lateinit var messages: FakeMessageStore
+    private lateinit var codes: FakeCodeStore
+    private lateinit var charges: FakeChargeStore
+    private lateinit var notifier: FakeNotifier
+    private lateinit var ingestor: SmsIngestor
+    private var revisions = 0
+
+    private val now = 1_800_000_000_000L
+
+    private fun fixture(name: String): String = javaClass.getResource("/sms/$name")!!.readText()
+    private val otp get() = fixture("bank-melli-otp.txt")
+    private val confirmation get() = fixture("bank-melli-balance.txt")
+
+    @Before
+    fun setUp() {
+        senders = FakeSenderStore()
+        balances = FakeBalanceStore()
+        messages = FakeMessageStore()
+        codes = FakeCodeStore()
+        charges = FakeChargeStore()
+        notifier = FakeNotifier()
+        revisions = 0
+        ingestor = SmsIngestor(
+            senders, balances, messages, codes, charges, FakeContacts(),
+            notifier,
+        ) { revisions++ }
+    }
+
+    private suspend fun addBankSender(address: String = "9830") {
+        senders.insert(
+            NewSender(address, "Bank Melli", "bank-melli", "Bank Melli", SenderSource.DISCOVERED),
+        )
+    }
+
+    @Test
+    fun `stores an OTP from a known sender and notifies once`() = runBlocking {
+        addBankSender()
+
+        val result = ingestor.ingest("9830", otp, now, notify = true)
+
+        assertEquals(IngestResult.CODE, result)
+        assertEquals("0162622", codes.latestCode?.code)
+        assertEquals(1, charges.items.size)
+        assertEquals(0, balances.count())
+        assertEquals(0, messages.count())
+        assertEquals(1, notifier.codes.size)
+        assertEquals(0, notifier.balances.size)
+        assertEquals(1, revisions)
+    }
+
+    @Test
+    fun `pairs a confirmation with its OTP merchant`() = runBlocking {
+        addBankSender()
+
+        ingestor.ingest("9830", otp, now, notify = false)
+        val result = ingestor.ingest("9830", confirmation, now + 60_000, notify = true)
+
+        assertEquals(IngestResult.BALANCE, result)
+        val balance = balances.items.single()
+        assertEquals("اسنپ", balance.merchant)
+        assertEquals(-3_790_000L, balance.deltaRial)
+        assertEquals(BalanceKind.PURCHASE, balance.kind)
+        assertEquals(1, notifier.balances.size)
+        assertTrue(charges.items.single().matched)
+    }
+
+    @Test
+    fun `discovers an unknown Bank Melli sender`() = runBlocking {
+        val result = ingestor.ingest("9831", otp, now, notify = false)
+
+        assertEquals(IngestResult.CODE, result)
+        assertEquals(1, senders.items.size)
+        assertEquals("bank-melli", senders.items.single().bankId)
+        assertEquals("0162622", codes.latestCode?.code)
+    }
+
+    @Test
+    fun `discards an unknown non-template sender`() = runBlocking {
+        val result = ingestor.ingest("0912", "hello there", now, notify = true)
+
+        assertEquals(IngestResult.IGNORED, result)
+        assertEquals(0, senders.items.size)
+        assertEquals(0, messages.count())
+        assertEquals(0, notifier.codes.size + notifier.balances.size)
+    }
+
+    @Test
+    fun `stores a saved contact message without notifying`() = runBlocking {
+        ingestor = SmsIngestor(
+            senders, balances, messages, codes, charges,
+            FakeContacts(mapOf("0912" to "Ada")), notifier,
+        ) { revisions++ }
+
+        val result = ingestor.ingest("0912", "see you soon", now, notify = true)
+
+        assertEquals(IngestResult.CONTACT, result)
+        assertEquals("Ada", messages.items.single().name)
+        assertEquals(0, notifier.codes.size + notifier.balances.size)
+    }
+
+    @Test
+    fun `discards a contact number when contacts cannot be read`() = runBlocking {
+        val result = ingestor.ingest("0912", "see you soon", now, notify = true)
+
+        assertEquals(IngestResult.IGNORED, result)
+        assertEquals(0, messages.count())
+    }
+
+    @Test
+    fun `duplicate delivery stores and notifies once`() = runBlocking {
+        addBankSender()
+
+        ingestor.ingest("9830", otp, now, notify = true)
+        val second = ingestor.ingest("9830", otp, now, notify = true)
+
+        assertEquals(IngestResult.CODE, second)
+        assertEquals(1, charges.items.size)
+        assertEquals(1, notifier.codes.size)
+        assertEquals(1, revisions)
+    }
+
+    @Test
+    fun `backfill stores rows without notifying`() = runBlocking {
+        addBankSender()
+
+        ingestor.ingest("9830", otp, now, notify = false)
+        ingestor.ingest("9830", confirmation, now + 60_000, notify = false)
+
+        assertEquals(1, balances.count())
+        assertEquals(1, charges.items.size)
+        assertEquals(0, notifier.codes.size + notifier.balances.size)
+    }
+
+    @Test
+    fun `an old OTP leaves the confirmation with the bank label`() = runBlocking {
+        addBankSender()
+
+        ingestor.ingest("9830", otp, now - 16 * 60_000, notify = false)
+        ingestor.ingest("9830", confirmation, now, notify = false)
+
+        assertEquals("Bank Melli", balances.items.single().merchant)
+    }
+
+    @Test
+    fun `a malformed bank message changes nothing`() = runBlocking {
+        addBankSender()
+
+        val result = ingestor.ingest("9830", "بانک ملی ایران\nجشنواره وام", now, notify = true)
+
+        assertEquals(IngestResult.IGNORED, result)
+        assertEquals(0, balances.count())
+        assertNull(codes.latestCode)
+        assertEquals(0, revisions)
+    }
+
+    @Test
+    fun `an unknown malformed Bank Melli message stores no sender`() = runBlocking {
+        val result = ingestor.ingest("9831", "بانک ملی ایران\nجشنواره وام", now, notify = true)
+
+        assertEquals(IngestResult.IGNORED, result)
+        assertEquals(0, senders.items.size)
+    }
+}

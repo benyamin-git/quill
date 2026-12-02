@@ -1,0 +1,139 @@
+package com.benyamin.quill.sms
+
+import com.benyamin.quill.data.contacts.ContactLookup
+import com.benyamin.quill.data.model.BalanceEvent
+import com.benyamin.quill.data.model.IngestResult
+import com.benyamin.quill.data.model.LatestCode
+import com.benyamin.quill.data.model.NewBalance
+import com.benyamin.quill.data.model.NewCharge
+import com.benyamin.quill.data.model.NewCode
+import com.benyamin.quill.data.model.NewMessage
+import com.benyamin.quill.data.model.NewSender
+import com.benyamin.quill.data.model.SenderSource
+import com.benyamin.quill.data.store.BalanceStore
+import com.benyamin.quill.data.store.ChargeStore
+import com.benyamin.quill.data.store.CodeStore
+import com.benyamin.quill.data.store.MessageStore
+import com.benyamin.quill.data.store.SenderStore
+import com.benyamin.quill.notify.Notifier
+
+class SmsIngestor(
+    private val senders: SenderStore,
+    private val balances: BalanceStore,
+    private val messages: MessageStore,
+    private val codes: CodeStore,
+    private val charges: ChargeStore,
+    private val contacts: ContactLookup,
+    private val notifier: Notifier,
+    private val revision: () -> Unit,
+) {
+    suspend fun ingest(
+        address: String,
+        body: String,
+        occurredAt: Long,
+        notify: Boolean,
+    ): IngestResult {
+        val hash = rawHash(address, body, occurredAt)
+        val known = senders.find(address)
+        if (known != null) {
+            return ingestBank(known.bankId, known.bankLabel, address, body, occurredAt, hash, notify)
+        }
+
+        val name = contacts.nameFor(address)
+        if (name != null) {
+            val id = messages.insert(NewMessage(address, name, body, occurredAt, hash))
+            if (id != -1L) {
+                messages.prune(100)
+                revision()
+            }
+            return IngestResult.CONTACT
+        }
+
+        if (!BankTemplate.matches(body)) return IngestResult.IGNORED
+        senders.insert(
+            NewSender(
+                address = address,
+                label = BankTemplate.LABEL,
+                bankId = BankTemplate.BANK_ID,
+                bankLabel = BankTemplate.LABEL,
+                source = SenderSource.DISCOVERED,
+            ),
+        )
+        return ingestBank(
+            BankTemplate.BANK_ID, BankTemplate.LABEL, address, body, occurredAt, hash, notify,
+        )
+    }
+
+    private suspend fun ingestBank(
+        bankId: String,
+        bankLabel: String,
+        address: String,
+        body: String,
+        occurredAt: Long,
+        hash: String,
+        notify: Boolean,
+    ): IngestResult {
+        val code = CodeParser.parse(body)
+        if (code != null) {
+            val chargeId = charges.insert(
+                NewCharge(bankId, code.amountRial ?: 0L, code.merchant, occurredAt, hash),
+            )
+            if (chargeId == -1L) return IngestResult.CODE
+            codes.replace(
+                NewCode(
+                    bankId, bankLabel, code.code, code.merchant, code.amountRial,
+                    occurredAt, hash,
+                ),
+            )
+            if (notify) {
+                notifier.code(
+                    LatestCode(
+                        bankId, bankLabel, code.code, code.merchant, code.amountRial, occurredAt,
+                    ),
+                )
+            }
+            charges.prune(20)
+            revision()
+            return IngestResult.CODE
+        }
+
+        val balance = BalanceParser.parse(body) ?: return IngestResult.IGNORED
+        val previous = balances.previousBalance(bankId, occurredAt)
+        val delta = balance.deltaRial
+            ?: if (previous != null) balance.balanceRial - previous else 0L
+        val charge = MerchantPairer.pick(
+            charges.candidates(bankId, occurredAt - MerchantPairer.WINDOW_MS, occurredAt),
+            bankId,
+            delta,
+            occurredAt,
+        )
+        val merchant = charge?.merchant ?: bankLabel
+        val id = balances.insert(
+            NewBalance(
+                bankId = bankId,
+                bankLabel = bankLabel,
+                kind = balance.kind,
+                deltaRial = delta,
+                balanceRial = balance.balanceRial,
+                merchant = merchant,
+                account = balance.account,
+                occurredAt = occurredAt,
+                sender = address,
+                rawHash = hash,
+            ),
+        )
+        if (id == -1L) return IngestResult.BALANCE
+        charge?.let { charges.markMatched(it.id, id) }
+        if (notify) {
+            notifier.balance(
+                BalanceEvent(
+                    id, bankId, bankLabel, balance.kind, delta, balance.balanceRial,
+                    merchant, balance.account, occurredAt,
+                ),
+            )
+        }
+        balances.prune(200)
+        revision()
+        return IngestResult.BALANCE
+    }
+}
