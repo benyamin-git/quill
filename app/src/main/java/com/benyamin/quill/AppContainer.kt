@@ -10,6 +10,8 @@ import com.benyamin.quill.data.db.MessageDao
 import com.benyamin.quill.data.db.QuillDatabase
 import com.benyamin.quill.data.db.SenderDao
 import com.benyamin.quill.data.prefs.SettingsStore
+import com.benyamin.quill.notify.AndroidNotifier
+import com.benyamin.quill.sms.SmsIngestor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,5 +28,10 @@ class AppContainer(context: Context) {
     val charges = ChargeDao(database)
 
     val repository = QuillRepository(senders, balances, messages, codes, database)
+    val notifier = AndroidNotifier(context, settings)
+    val ingestor = SmsIngestor(
+        senders, balances, messages, codes, charges, contacts, notifier,
+        repository::bump,
+    )
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 }
