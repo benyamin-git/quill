@@ -1,12 +1,8 @@
 package com.benyamin.quill.notify
 
 import android.content.BroadcastReceiver
-import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.PersistableBundle
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import androidx.core.app.NotificationManagerCompat
@@ -17,12 +13,7 @@ class CopyReceiver : BroadcastReceiver() {
         val code = intent.getStringExtra(EXTRA_CODE) ?: return
         NotificationManagerCompat.from(context).cancel(CODES)
         try {
-            val clipboard = context.getSystemService(ClipboardManager::class.java)
-            val clip = ClipData.newPlainText("Code", code)
-            clip.description.extras = PersistableBundle().apply {
-                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-            }
-            clipboard.setPrimaryClip(clip)
+            context.copySensitiveCode(code)
             vibrate(context)
         } catch (_: Exception) {
             // Background clipboard writes may be refused; finish the copy in-app.

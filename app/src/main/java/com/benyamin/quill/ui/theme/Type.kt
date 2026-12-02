@@ -26,6 +26,12 @@ val MonoFamily = FontFamily(mono(400), mono(500), mono(600), mono(700))
 val PersianFamily = FontFamily(persian(400), persian(500), persian(600), persian(700))
 
 val QuillTypography = Typography(
+    bodyLarge = TextStyle(
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+    ),
     bodyMedium = TextStyle(
         fontFamily = MonoFamily,
         fontWeight = FontWeight.Normal,
