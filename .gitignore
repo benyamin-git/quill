@@ -1,3 +1,29 @@
 node_modules/
 package-lock.json
 .ai-state
+
+# Gradle/Android local state. Never commit build outputs, machine paths, or
+# signing material.
+/.gradle/
+/.kotlin/
+/build/
+/app/build/
+/local.properties
+/keystore.properties
+/captures/
+/dist/
+
+# Signing material.
+*.jks
+*.keystore
+
+# IDE state.
+/.idea/
+*.iml
+
+# Release output.
+*.apk
+*.aab
+
+# Harness/session state.
+.superpowers/
