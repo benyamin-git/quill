@@ -1,0 +1,9 @@
+package com.benyamin.quill.data.contacts
+
+object PhoneNumbers {
+    /** Last ten digits, so +98/0 prefixes still match; null when too short. */
+    fun last10(raw: String): String? {
+        val digits = raw.filter { it in '0'..'9' }
+        return if (digits.length >= 10) digits.takeLast(10) else null
+    }
+}

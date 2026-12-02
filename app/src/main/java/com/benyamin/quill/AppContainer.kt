@@ -1,0 +1,30 @@
+package com.benyamin.quill
+
+import android.content.Context
+import com.benyamin.quill.data.QuillRepository
+import com.benyamin.quill.data.contacts.ContactDirectory
+import com.benyamin.quill.data.db.BalanceDao
+import com.benyamin.quill.data.db.ChargeDao
+import com.benyamin.quill.data.db.CodeDao
+import com.benyamin.quill.data.db.MessageDao
+import com.benyamin.quill.data.db.QuillDatabase
+import com.benyamin.quill.data.db.SenderDao
+import com.benyamin.quill.data.prefs.SettingsStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+class AppContainer(context: Context) {
+    val database = QuillDatabase(context)
+    val settings = SettingsStore(context)
+    val contacts = ContactDirectory(context)
+
+    val senders = SenderDao(database)
+    val balances = BalanceDao(database)
+    val messages = MessageDao(database)
+    val codes = CodeDao(database)
+    val charges = ChargeDao(database)
+
+    val repository = QuillRepository(senders, balances, messages, codes, database)
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+}
