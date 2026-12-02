@@ -1,6 +1,7 @@
 package com.benyamin.quill
 
 import android.content.Context
+import com.benyamin.quill.backfill.Backfiller
 import com.benyamin.quill.data.QuillRepository
 import com.benyamin.quill.data.contacts.ContactDirectory
 import com.benyamin.quill.data.db.BalanceDao
@@ -34,4 +35,5 @@ class AppContainer(context: Context) {
         repository::bump,
     )
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val backfiller = Backfiller(context, ingestor, settings, repository::bump, appScope)
 }

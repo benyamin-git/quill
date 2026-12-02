@@ -12,4 +12,9 @@ class MainActivity : ComponentActivity() {
             Text("Quill")
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        (application as QuillApplication).container.backfiller.runIfNeeded()
+    }
 }
