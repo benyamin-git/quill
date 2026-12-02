@@ -15,11 +15,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,6 +38,7 @@ import com.benyamin.quill.ui.format.formatT
 import com.benyamin.quill.ui.main.CodeUi
 import com.benyamin.quill.ui.theme.PersianFamily
 import com.benyamin.quill.ui.theme.QuillColors
+import kotlinx.coroutines.delay
 
 @Composable
 fun CodeCard(
@@ -37,6 +47,14 @@ fun CodeCard(
     onCopyCode: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = LocalHapticFeedback.current
+    var copied by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(2_000)
+            copied = false
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -46,8 +64,17 @@ fun CodeCard(
             .clickable(
                 enabled = code != null,
                 role = Role.Button,
-                onClick = { code?.let { onCopyCode(it.code) } },
+                onClick = {
+                    if (code != null) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onCopyCode(code.code)
+                        copied = true
+                    }
+                },
             )
+            .semantics {
+                if (code != null) contentDescription = "Copy bank code ${code.code}"
+            }
             .padding(16.dp),
     ) {
         Row(
@@ -117,7 +144,11 @@ fun CodeCard(
                         )
                     }
                 }
-                Text("Tap to copy", fontSize = 12.sp, color = QuillColors.Text2)
+                Text(
+                    if (copied) "Copied" else "Tap to copy",
+                    fontSize = 12.sp,
+                    color = QuillColors.Text2,
+                )
             }
         }
     }

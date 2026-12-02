@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.benyamin.quill.data.QuillRepository
+import com.benyamin.quill.data.model.BalanceEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,9 @@ class MainViewModel(private val repository: QuillRepository) : ViewModel() {
     private val _tick = MutableStateFlow(System.currentTimeMillis())
     val tick: StateFlow<Long> = _tick.asStateFlow()
 
+    private val _history = MutableStateFlow<List<BalanceEvent>>(emptyList())
+    val history: StateFlow<List<BalanceEvent>> = _history.asStateFlow()
+
     init {
         viewModelScope.launch { repository.revision.collect { load() } }
         viewModelScope.launch {
@@ -32,6 +36,12 @@ class MainViewModel(private val repository: QuillRepository) : ViewModel() {
 
     fun refresh() {
         viewModelScope.launch { load() }
+    }
+
+    fun openHistory(bankId: String) {
+        viewModelScope.launch {
+            _history.value = withContext(Dispatchers.IO) { repository.history(bankId) }
+        }
     }
 
     private suspend fun load() {

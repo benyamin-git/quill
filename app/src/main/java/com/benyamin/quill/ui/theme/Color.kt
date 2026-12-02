@@ -11,6 +11,7 @@ object QuillColors {
     val Line = Color(0xFF232328)
     val LineSoft = Color(0xFF16161A)
     val LineStrong = Color(0xFF33333A)
+    val Gesture = Color(0xFF3A3A42)
     val Text = Color(0xFFE8E6EA)
     val Text2 = Color(0xFFA8A3AD)
     val TextBody = Color(0xFFC8C4CC)

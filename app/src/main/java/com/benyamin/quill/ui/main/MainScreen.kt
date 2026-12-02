@@ -20,9 +20,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -37,6 +48,7 @@ import com.benyamin.quill.ui.components.CodeCard
 import com.benyamin.quill.ui.components.MessageCard
 import com.benyamin.quill.ui.components.SectionHead
 import com.benyamin.quill.ui.theme.QuillColors
+import kotlinx.coroutines.launch
 
 @Composable
 fun MainScreen(
@@ -48,6 +60,11 @@ fun MainScreen(
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    var visible by rememberSaveable { mutableIntStateOf(3) }
+    val total = state.messages.size
+    val cap = minOf(total, 100)
+    val expanded = visible >= cap
     Column(
         modifier
             .fillMaxSize()
@@ -86,21 +103,67 @@ fun MainScreen(
                         modifier = Modifier.padding(vertical = 16.dp),
                     )
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        state.messages.take(3).forEach { message ->
+                    val fading = visible == 3 && total > 3
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (fading) {
+                                    Modifier
+                                        .graphicsLayer {
+                                            compositingStrategy = CompositingStrategy.Offscreen
+                                        }
+                                        .drawWithContent {
+                                            drawContent()
+                                            drawRect(
+                                                brush = Brush.verticalGradient(
+                                                    0.8f to Color.Black,
+                                                    1f to Color.Transparent,
+                                                ),
+                                                blendMode = BlendMode.DstIn,
+                                            )
+                                        }
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        state.messages.take(visible).forEach { message ->
                             MessageCard(message, now)
                         }
                     }
-                    if (state.messageCount > 3) {
+                    if (total > 3) {
                         Spacer(Modifier.height(4.dp))
                         Box(
                             Modifier
                                 .align(Alignment.CenterHorizontally)
-                                .size(48.dp),
+                                .size(48.dp)
+                                .clickable(role = Role.Button) {
+                                    if (expanded) {
+                                        visible = 3
+                                        scope.launch { scroll.animateScrollTo(0) }
+                                    } else {
+                                        visible = minOf(visible + 5, cap)
+                                    }
+                                }
+                                .semantics {
+                                    contentDescription = if (expanded) {
+                                        "Show fewer messages"
+                                    } else {
+                                        "Show more messages"
+                                    }
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_chevron_down),
+                                painter = painterResource(
+                                    if (expanded) {
+                                        R.drawable.ic_chevron_up
+                                    } else {
+                                        R.drawable.ic_chevron_down
+                                    },
+                                ),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
                                 tint = QuillColors.Text2,

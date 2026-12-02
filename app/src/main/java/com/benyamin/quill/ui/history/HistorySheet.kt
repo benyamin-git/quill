@@ -1,0 +1,211 @@
+package com.benyamin.quill.ui.history
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.benyamin.quill.R
+import com.benyamin.quill.data.model.BalanceEvent
+import com.benyamin.quill.ui.format.DayGroup
+import com.benyamin.quill.ui.format.clockTime
+import com.benyamin.quill.ui.format.formatSignedT
+import com.benyamin.quill.ui.format.formatT
+import com.benyamin.quill.ui.theme.PersianFamily
+import com.benyamin.quill.ui.theme.QuillColors
+import java.time.ZoneId
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HistorySheet(
+    bankLabel: String,
+    balanceRial: Long,
+    groups: List<DayGroup>,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = null,
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        containerColor = QuillColors.Surface1,
+        contentColor = QuillColors.Text,
+        scrimColor = Color.Black.copy(alpha = 0.64f),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.81f)
+                .padding(horizontal = 16.dp),
+        ) {
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(QuillColors.Gesture),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Balance history",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.4).sp,
+                )
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clickable(role = Role.Button, onClick = onDismiss)
+                        .semantics { contentDescription = "Close" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = QuillColors.Text2,
+                    )
+                }
+            }
+            Text(
+                "$bankLabel · ${formatT(balanceRial)}",
+                modifier = Modifier.padding(top = 4.dp),
+                fontSize = 12.sp,
+                color = QuillColors.Text2,
+            )
+            LazyColumn(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .testTag("history-list"),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
+            ) {
+                groups.forEach { group ->
+                    item(key = "day-${group.label}") { DayHead(group) }
+                    items(group.events, key = { it.id }) { event -> BalanceRow(event) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayHead(group: DayGroup) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                group.label,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 1.44.sp,
+                color = QuillColors.Text2,
+            )
+            Text(
+                formatSignedT(group.deltaRial),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = signedColor(group.deltaRial),
+            )
+        }
+        HorizontalDivider(color = QuillColors.Line)
+    }
+}
+
+@Composable
+private fun BalanceRow(event: BalanceEvent) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            val name = event.merchant ?: event.bankLabel
+            Column(Modifier.weight(1f)) {
+                Text(
+                    name,
+                    fontFamily = if (name.any { it.code in 0x0600..0x06FF }) {
+                        PersianFamily
+                    } else {
+                        null
+                    },
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    clockTime(event.occurredAt, ZoneId.systemDefault()),
+                    modifier = Modifier.padding(top = 2.dp),
+                    fontSize = 12.sp,
+                    color = QuillColors.Text2,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    formatSignedT(event.deltaRial),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = signedColor(event.deltaRial),
+                )
+                Text(
+                    formatT(event.balanceRial),
+                    modifier = Modifier.padding(top = 2.dp),
+                    fontSize = 12.sp,
+                    color = QuillColors.Text2,
+                )
+            }
+        }
+        HorizontalDivider(color = QuillColors.LineSoft)
+    }
+}
+
+private fun signedColor(deltaRial: Long): Color = when {
+    deltaRial > 0 -> QuillColors.Profit
+    deltaRial < 0 -> QuillColors.Loss
+    else -> QuillColors.Text2
+}

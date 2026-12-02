@@ -21,6 +21,9 @@ fun relativeTime(now: Long, at: Long, zone: ZoneId): String {
     }
 }
 
+fun clockTime(at: Long, zone: ZoneId): String =
+    Instant.ofEpochMilli(at).atZone(zone).format(clockFormat)
+
 fun codeAge(now: Long, at: Long): String {
     val elapsed = (now - at).coerceAtLeast(0)
     val minutes = elapsed / 60_000
