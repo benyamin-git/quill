@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Old Persian signs</title>
+<style>
+  @font-face {
+    font-family: "Noto Old Persian";
+    src: url("assets/NotoSansOldPersian-Regular.ttf") format("truetype");
+    font-weight: 400;
+  }
+  body {
+    margin: 0;
+    padding: 28px;
+    background: #000;
+    color: #e8e6ea;
+    font-family: ui-monospace, monospace;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 8px;
+  }
+  .cell {
+    border: 1px solid #232328;
+    border-radius: 10px;
+    padding: 10px 8px 8px;
+    text-align: center;
+    background: #0a0a0b;
+  }
+  .sign {
+    font-family: "Noto Old Persian";
+    font-size: 54px;
+    line-height: 1;
+    color: #7daeec;
+  }
+  .name {
+    margin-top: 8px;
+    font-size: 11px;
+    color: #a8a3ad;
+  }
+  .cp { color: #6f6a74; font-size: 10px; }
+</style>
+</head>
+<body>
+<div class="grid" id="grid"></div>
+<script>
+  const signs = [
+    ["a", "\u{103A0}"], ["i", "\u{103A1}"], ["u", "\u{103A2}"],
+    ["ka", "\u{103A3}"], ["ku", "\u{103A4}"], ["ga", "\u{103A5}"], ["gu", "\u{103A6}"], ["xa", "\u{103A7}"],
+    ["ca", "\u{103A8}"], ["ja", "\u{103A9}"], ["ji", "\u{103AA}"], ["ta", "\u{103AB}"], ["tu", "\u{103AC}"], ["da", "\u{103AD}"], ["di", "\u{103AE}"], ["du", "\u{103AF}"],
+    ["tha", "\u{103B0}"], ["pa", "\u{103B1}"], ["ba", "\u{103B2}"], ["fa", "\u{103B3}"], ["na", "\u{103B4}"], ["nu", "\u{103B5}"], ["ma", "\u{103B6}"], ["mi", "\u{103B7}"],
+    ["mu", "\u{103B8}"], ["ya", "\u{103B9}"], ["va", "\u{103BA}"], ["vi", "\u{103BB}"], ["ra", "\u{103BC}"], ["ru", "\u{103BD}"], ["la", "\u{103BE}"], ["sa", "\u{103BF}"],
+    ["za", "\u{103C0}"], ["sha", "\u{103C1}"], ["ça", "\u{103C2}"], ["ha", "\u{103C3}"],
+    ["1", "\u{103D1}"], ["2", "\u{103D2}"], ["10", "\u{103D3}"], ["20", "\u{103D4}"], ["100", "\u{103D5}"]
+  ];
+  document.getElementById("grid").innerHTML = signs.map(([name, sign]) => `
+    <div class="cell">
+      <div class="sign">${sign}</div>
+      <div class="name">${name}</div>
+      <div class="cp">U+${sign.codePointAt(0).toString(16).toUpperCase()}</div>
+    </div>`).join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quill — final icon</title>
+<style>
+  @font-face {
+    font-family: "Noto Old Persian";
+    src: url("assets/NotoSansOldPersian-Regular.ttf") format("truetype");
+  }
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("assets/JetBrainsMono-Variable.ttf") format("truetype");
+    font-weight: 100 800;
+  }
+  body {
+    margin: 0;
+    padding: 36px;
+    background: #000;
+    color: #e8e6ea;
+    font-family: "JetBrains Mono", monospace;
+  }
+  h1 { margin: 0 0 6px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+  .note { margin: 0 0 28px; color: #a8a3ad; font-size: 12px; }
+  .section { margin-bottom: 34px; }
+  .caption { color: #6f6a74; font-size: 11px; letter-spacing: .12em; margin-bottom: 10px; }
+  .row { display: flex; align-items: flex-end; gap: 20px; }
+  .icon {
+    display: grid;
+    place-items: center;
+    background: #0a0a0b;
+    color: #ffffff;
+    border: 1px solid #1b1b1f;
+  }
+  .sign { font-family: "Noto Old Persian"; line-height: 1; }
+  .i192 { width: 192px; height: 192px; border-radius: 44px; }
+  .i192 .sign { font-size: 122px; }
+  .i96 { width: 96px; height: 96px; border-radius: 22px; }
+  .i96 .sign { font-size: 61px; }
+  .i48 { width: 48px; height: 48px; border-radius: 11px; }
+  .i48 .sign { font-size: 30px; }
+  .i24 { width: 24px; height: 24px; border-radius: 6px; }
+  .i24 .sign { font-size: 15px; }
+  .label { color: #6f6a74; font-size: 11px; margin-top: 8px; }
+
+  .wall {
+    padding: 26px;
+    border-radius: 16px;
+    background:
+      radial-gradient(120% 140% at 20% 0%, #24324a 0%, #121722 42%, #07080b 100%);
+    border: 1px solid #1b1b1f;
+  }
+  .themed {
+    display: grid;
+    place-items: center;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: rgba(180, 196, 255, .16);
+    color: #cfd8ff;
+  }
+  .themed .sign { font-size: 58px; }
+
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #7daeec;
+    color: #00284a;
+  }
+  .mark .sign { font-size: 24px; }
+</style>
+</head>
+<body>
+<h1>Quill — final icon</h1>
+<p class="note">Sign <span style="font-family:'Noto Old Persian'">𐎤</span> (ku) from Noto Sans Old Persian. Monochrome: white glyph, black tile; the themed variant is what Android draws on a wallpaper.</p>
+
+<div class="section">
+  <div class="caption">LAUNCHER — 192 / 96 / 48 / 24</div>
+  <div class="row">
+    <div>
+      <div class="icon i192"><span class="sign">𐎤</span></div>
+      <div class="label">192 px</div>
+    </div>
+    <div>
+      <div class="icon i96"><span class="sign">𐎤</span></div>
+      <div class="label">96 px</div>
+    </div>
+    <div>
+      <div class="icon i48"><span class="sign">𐎤</span></div>
+      <div class="label">48 px</div>
+    </div>
+    <div>
+      <div class="icon i24"><span class="sign">𐎤</span></div>
+      <div class="label">24 px</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="caption">THEMED (ANDROID 13+)</div>
+  <div class="wall">
+    <div class="row">
+      <div>
+        <div class="themed"><span class="sign">𐎤</span></div>
+        <div class="label">system tint, circle mask</div>
+      </div>
+      <div>
+        <div class="themed" style="border-radius: 22px"><span class="sign">𐎤</span></div>
+        <div class="label">squircle mask</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="caption">IN-APP MARK</div>
+  <div class="row">
+    <div class="mark"><span class="sign">𐎤</span></div>
+    <div>
+      <div class="label" style="margin: 0">blue tile, dark glyph — header</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

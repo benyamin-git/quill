@@ -1,0 +1,1534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quill — UI mockups</title>
+<style>
+  @font-face {
+    font-family: "Vazirmatn";
+    src: url("assets/Vazirmatn-wght.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: block;
+  }
+
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("assets/JetBrainsMono-Variable.ttf") format("truetype");
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: block;
+  }
+
+  :root {
+    --bg: #000000;
+    --surface-1: #0a0a0b;
+    --surface-2: #101012;
+    --surface-3: #17171a;
+    --surface-4: #1f1f23;
+    --line: #232328;
+    --line-soft: #16161a;
+    --line-strong: #33333a;
+    --gesture: #3a3a42;
+    --text: #e8e6ea;
+    --text-2: #a8a3ad;
+    --text-body: #c8c4cc;
+    --outline: #6f6a74;
+    --primary: #7daeec;
+    --on-primary: #00284a;
+    --primary-line: #24384f;
+    --primary-surface: #0a1019;
+    --profit: #6dd58c;
+    --loss: #ffb4ab;
+    --warning: #ffdf9e;
+    --scrim: rgba(0, 0, 0, 0.64);
+    --r-card: 12px;
+    --r-sheet: 16px;
+    --r-btn: 8px;
+    --r-chip: 6px;
+    --pad: 16px;
+  }
+
+  .fa { font-family: "Vazirmatn", sans-serif; font-size: 1.08em; font-weight: 500; }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: #050505;
+    color: var(--text);
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    padding: 32px;
+  }
+
+  .screen {
+    position: relative;
+    width: 411px;
+    height: 891px;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid #26262b;
+    border-radius: 20px;
+  }
+
+  /* ---------- system chrome ---------- */
+
+  .statusbar {
+    height: 28px;
+    flex: 0 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--pad);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .status-icons svg { display: block; opacity: .82; }
+
+  .gesture-bar {
+    flex: 0 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .gesture-bar span {
+    width: 108px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--gesture);
+  }
+
+  /* ---------- app chrome ---------- */
+
+  .app-head {
+    height: 48px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--pad);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--primary);
+    color: var(--on-primary);
+    display: grid;
+    place-items: center;
+    flex: 0 0 24px;
+  }
+  .brand-mark svg { width: 18px; height: 18px; }
+
+  .icon-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--r-btn);
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    cursor: pointer;
+  }
+  .icon-btn::after { content: ""; position: absolute; inset: -4px; }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .icon-btn.tile { background: var(--surface-3); border-color: var(--line); }
+
+  .label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    color: var(--text-2);
+  }
+
+  /* ---------- scroll body ---------- */
+
+  .main-scroll {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .main-scroll::-webkit-scrollbar { display: none; }
+
+  .main-inner {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 6px var(--pad) 16px;
+  }
+
+  /* ---------- balance ---------- */
+
+  .balance-card {
+    position: relative;
+    padding: var(--pad);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface-1);
+  }
+
+  .balance-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .bank { font-size: 12px; color: var(--text-2); }
+
+  .balance-amount {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.02em;
+  }
+  .balance-amount .unit {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--primary);
+  }
+
+  .balance-meta {
+    margin-top: 8px;
+    padding-inline-end: 48px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .history-btn {
+    position: absolute;
+    inset-block-end: 12px;
+    inset-inline-end: 12px;
+  }
+
+  /* ---------- message list ---------- */
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 24px 0 8px;
+  }
+
+  .count {
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-chip);
+    background: var(--surface-3);
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .msg-clip {
+    max-height: 344px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+  }
+
+  .msg-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .msg {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface-1);
+  }
+
+  .avatar {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--surface-3);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .msg-body { flex: 1; min-width: 0; }
+
+  .msg-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .msg-name { font-size: 14px; font-weight: 600; }
+  .msg-time { flex: 0 0 auto; font-size: 12px; color: var(--text-2); }
+
+  .msg-text {
+    margin: 4px 0 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--text-body);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .expand-btn {
+    width: 48px;
+    height: 48px;
+    margin: 4px auto 0;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .expand-btn svg { width: 20px; height: 20px; }
+
+  /* expanded state */
+  .is-expanded .msg-clip {
+    max-height: none;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  /* ---------- bottom stack / code ---------- */
+
+  .bottom-stack { margin-top: auto; padding-top: 16px; }
+
+  .privacy {
+    margin: 0 0 8px;
+    color: var(--text-2);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .code-card {
+    width: 100%;
+    display: block;
+    padding: var(--pad);
+    border: 1px solid var(--primary-line);
+    border-radius: var(--r-card);
+    background: var(--primary-surface);
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .code-top, .code-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .code-top .meta, .code-foot .meta { font-size: 12px; color: var(--text-2); }
+
+  .code-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 12px 0 8px;
+  }
+
+  .code {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: .06em;
+    color: var(--primary);
+  }
+
+  .copy-tile {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--surface-3);
+    color: var(--text-2);
+  }
+  .copy-tile svg { width: 17px; height: 17px; }
+
+  /* ---------- history sheet ---------- */
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+    z-index: 5;
+  }
+
+  .sheet {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 6;
+    height: 81%;
+    display: flex;
+    flex-direction: column;
+    padding: 8px var(--pad) 0;
+    border-top: 1px solid var(--line-strong);
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    background: var(--surface-1);
+  }
+
+  .handle {
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 12px;
+    border-radius: 999px;
+    background: var(--gesture);
+    flex: 0 0 4px;
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .sheet-head h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+
+  .sheet-sub {
+    margin-top: 4px;
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .sheet-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin-top: 12px;
+    padding-bottom: 24px;
+    scrollbar-width: none;
+  }
+  .sheet-list::-webkit-scrollbar { display: none; }
+
+  .day-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 16px 0 4px;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .12em;
+  }
+  .day-total { letter-spacing: 0; font-weight: 600; }
+  .profit { color: var(--profit); }
+  .loss { color: var(--loss); }
+
+  .row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .row-main { min-width: 0; }
+  .row-name { font-size: 14px; font-weight: 600; }
+  .row-time { margin-top: 2px; font-size: 12px; color: var(--text-2); }
+  .row-right { text-align: end; flex: 0 0 auto; }
+  .row-delta { font-size: 14px; font-weight: 600; }
+  .row-after { margin-top: 2px; font-size: 12px; color: var(--text-2); }
+
+  /* ---------- setup / guide ---------- */
+
+  .setup-label { font-size: 12px; letter-spacing: .14em; color: var(--text-2); }
+
+  .guide {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 8px var(--pad) 0;
+    scrollbar-width: none;
+  }
+  .guide::-webkit-scrollbar { display: none; }
+
+  .eyebrow {
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .14em;
+  }
+
+  .guide h1 {
+    margin: 12px 0 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -.02em;
+  }
+
+  .lede {
+    margin: 12px 0 0;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .ready-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    color: var(--text-2);
+    font-size: 12px;
+  }
+  .ready-line .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--primary);
+  }
+
+  .check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .check-card {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface-1);
+  }
+
+  .check-icon {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--surface-3);
+    color: var(--primary);
+  }
+  .check-icon svg { width: 19px; height: 19px; }
+
+  .check-copy h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .check-copy p {
+    margin: 4px 0 0;
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .btn {
+    height: 48px;
+    min-width: 84px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: var(--r-btn);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.primary {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .btn.tonal {
+    background: var(--surface-3);
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+
+  .done-state {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--profit);
+    font-size: 12px;
+    font-weight: 600;
+    padding-inline: 4px;
+  }
+  .done-state svg { width: 15px; height: 15px; }
+
+  .guide-foot {
+    margin-top: auto;
+    padding: 24px 0 8px;
+    text-align: center;
+  }
+  .fine {
+    margin: 0 0 4px;
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .text-btn {
+    height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--r-btn);
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--line-strong);
+  }
+
+  /* ---------- settings ---------- */
+
+  .settings-head {
+    height: 48px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 var(--pad) 0 8px;
+  }
+  .settings-head h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: .01em;
+  }
+
+  .settings-scroll {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding: 4px var(--pad) 16px;
+  }
+  .settings-scroll::-webkit-scrollbar { display: none; }
+
+  .sec-label { margin: 20px 0 8px; }
+
+  .group {
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface-1);
+    overflow: hidden;
+  }
+
+  .group-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 9px 12px 9px 16px;
+  }
+  .group-row + .group-row { border-top: 1px solid var(--line-soft); }
+
+  .row-copy { flex: 1; min-width: 0; }
+  .row-title { font-size: 14px; line-height: 1.3; }
+  .row-sub {
+    margin-top: 2px;
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row-chevron { color: var(--outline); display: flex; }
+  .row-chevron svg { width: 16px; height: 16px; }
+
+  .ghost-btn {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-btn);
+    background: transparent;
+    color: var(--outline);
+    cursor: pointer;
+  }
+  .ghost-btn svg { width: 16px; height: 16px; }
+
+  .switch {
+    position: relative;
+    width: 40px;
+    height: 24px;
+    flex: 0 0 40px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface-3);
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--outline);
+  }
+  .switch.on { border-color: var(--primary); background: var(--primary); }
+  .switch.on::after { inset-inline-start: 18px; background: var(--on-primary); }
+
+  .add-btn {
+    margin-top: 8px;
+    width: 100%;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--r-card);
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .add-btn svg { width: 15px; height: 15px; }
+
+  .settings-foot {
+    margin: auto 0 0;
+    padding-top: 24px;
+    text-align: center;
+    color: var(--text-2);
+    font-size: 11px;
+    line-height: 1.8;
+  }
+
+  /* ---------- notifications ---------- */
+
+  .lock {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px var(--pad) 0;
+  }
+
+  .lock-clock {
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.04em;
+  }
+  .lock-date {
+    margin-top: 8px;
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .notif-list {
+    width: 100%;
+    margin-top: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .notif {
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sheet);
+    background: var(--surface-2);
+  }
+
+  .notif-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .app-icon {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .app-icon svg { width: 14px; height: 14px; }
+
+  .app-name { color: var(--text); font-weight: 600; }
+  .notif-chevron { margin-inline-start: auto; color: var(--text-2); display: flex; }
+  .notif-chevron svg { width: 14px; height: 14px; }
+
+  .notif h3 {
+    margin: 8px 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .notif p {
+    margin: 0;
+    color: var(--text-body);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .notif .accent { color: var(--primary); }
+  .notif .loss { color: var(--loss); }
+
+  .lock-foot {
+    margin-top: auto;
+    padding: 24px 0;
+    color: var(--text-2);
+    font-size: 12px;
+    letter-spacing: .04em;
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-ku" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M14.29 22.0Q11.80 19.55 9.93 17.86Q8.06 16.16 6.65 14.96Q5.23 13.76 4.09 12.85Q5.14 11.87 6.69 10.22Q8.24 8.56 10.07 6.45Q11.89 4.34 13.74 2.0L14.17 2.22Q12.51 5.58 11.19 8.06Q9.86 10.55 8.75 12.58Q9.61 14.01 11.07 16.26Q12.53 18.51 14.67 21.65ZM17.41 21.81Q17.18 18.28 16.98 15.69Q16.77 13.10 16.58 11.20Q16.38 9.29 16.16 7.83Q15.93 6.37 15.64 5.11Q15.36 3.84 14.97 2.50Q15.56 2.61 16.16 2.68Q16.75 2.75 17.37 2.75Q18.00 2.75 18.63 2.68Q19.26 2.61 19.90 2.50Q19.58 3.64 19.33 4.89Q19.08 6.15 18.87 7.70Q18.67 9.25 18.51 11.25Q18.35 13.26 18.22 15.85Q18.10 18.44 18.00 21.81Z"/>
+    </symbol>
+
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/>
+      <path d="M3 3v5h5"/>
+      <path d="M12 7v5l3 2"/>
+    </symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 15 6-6 6 6"/>
+    </symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9 6 6 6-6 6"/>
+    </symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m15 18-6-6 6-6"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="9" width="12" height="12" rx="2"/>
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m20 6-11 11-5-5"/>
+    </symbol>
+    <symbol id="i-message" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="7" width="16" height="10" rx="2"/>
+      <path d="M22 11v2"/>
+      <path d="m12 9-2 3h3l-1 3 3-4h-3l1-2"/>
+    </symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/>
+      <path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 6 6 18M6 6l12 12"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ============ 1. MAIN — COLLAPSED ============ -->
+<section class="screen" id="main-collapsed">
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="main-scroll">
+    <div class="main-inner">
+      <article class="balance-card">
+        <div class="balance-top">
+          <span class="label">BALANCE</span>
+          <span class="bank">Bank Melli</span>
+        </div>
+        <div class="balance-amount">1,526<span class="unit">T</span></div>
+        <div class="balance-meta">Updated 19:07</div>
+        <button class="icon-btn tile history-btn" aria-label="Balance history"><svg><use href="#i-history"/></svg></button>
+      </article>
+
+      <div class="section-head">
+        <span class="label">MESSAGES</span>
+        <span class="count">12</span>
+      </div>
+
+      <div class="msg-clip">
+        <div class="msg-list">
+          <article class="msg">
+            <div class="avatar">S</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+              <p class="msg-text">I'm outside the office with the papers. Come down when you can, the lobby is crowded.</p>
+            </div>
+          </article>
+          <article class="msg">
+            <div class="avatar">D</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+              <p class="msg-text">Did you renew the car insurance? Call me when you're free.</p>
+            </div>
+          </article>
+          <article class="msg">
+            <div class="avatar">M</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Mina</span><span class="msg-time">Yesterday</span></div>
+              <p class="msg-text">Send me the address of the shoe store. I'll meet you there at six, and bring the blue bag.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <button class="expand-btn" aria-label="Show more messages"><svg><use href="#i-chevron-down"/></svg></button>
+
+      <div class="bottom-stack">
+        <p class="privacy">Only banks and saved contacts.</p>
+        <button class="code-card" aria-label="Copy bank code 9570313">
+          <div class="code-top">
+            <span class="label">LATEST CODE</span>
+            <span class="meta">2 min ago</span>
+          </div>
+          <div class="code-row">
+            <span class="code">9570313</span>
+            <span class="copy-tile"><svg><use href="#i-copy"/></svg></span>
+          </div>
+          <div class="code-foot">
+            <span class="meta"><bdi class="fa">اسنپ</bdi> · 236 T</span>
+            <span class="meta">Tap to copy</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 2. MAIN — EXPANDED ============ -->
+<section class="screen" id="main-expanded">
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="main-scroll">
+    <div class="main-inner is-expanded">
+      <article class="balance-card">
+        <div class="balance-top">
+          <span class="label">BALANCE</span>
+          <span class="bank">Bank Melli</span>
+        </div>
+        <div class="balance-amount">1,526<span class="unit">T</span></div>
+        <div class="balance-meta">Updated 19:07</div>
+        <button class="icon-btn tile history-btn" aria-label="Balance history"><svg><use href="#i-history"/></svg></button>
+      </article>
+
+      <div class="section-head">
+        <span class="label">MESSAGES</span>
+        <span class="count">12</span>
+      </div>
+
+      <div class="msg-clip">
+        <div class="msg-list">
+          <article class="msg">
+            <div class="avatar">S</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+              <p class="msg-text">I'm outside the office with the papers. Come down when you can, the lobby is crowded.</p>
+            </div>
+          </article>
+          <article class="msg">
+            <div class="avatar">D</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+              <p class="msg-text">Did you renew the car insurance? Call me when you're free.</p>
+            </div>
+          </article>
+          <article class="msg">
+            <div class="avatar">M</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Mina</span><span class="msg-time">Yesterday</span></div>
+              <p class="msg-text">Send me the address of the shoe store. I'll meet you there at six, and bring the blue bag.</p>
+            </div>
+          </article>
+          <article class="msg">
+            <div class="avatar">R</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Reza</span><span class="msg-time">17:40</span></div>
+              <p class="msg-text">The meeting moved to 5:30. Don't forget the charger.</p>
+            </div>
+          </article>
+          <article class="msg">
+            <div class="avatar">M</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Mom</span><span class="msg-time">16:02</span></div>
+              <p class="msg-text">Are you coming for dinner on Friday?</p>
+            </div>
+          </article>
+          <article class="msg">
+            <div class="avatar">A</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Ali</span><span class="msg-time">14:26</span></div>
+              <p class="msg-text">Sent you the file. Check the second page.</p>
+            </div>
+          </article>
+          <article class="msg">
+            <div class="avatar">N</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Neda</span><span class="msg-time">12:10</span></div>
+              <p class="msg-text">Happy birthday! Hope you have a great day.</p>
+            </div>
+          </article>
+          <article class="msg">
+            <div class="avatar">H</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Hamid</span><span class="msg-time">Mon</span></div>
+              <p class="msg-text">The package arrived. I'll drop it off tomorrow.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <button class="expand-btn" aria-label="Show fewer messages"><svg><use href="#i-chevron-up"/></svg></button>
+
+      <div class="bottom-stack">
+        <p class="privacy">Only banks and saved contacts.</p>
+        <button class="code-card" aria-label="Copy bank code 9570313">
+          <div class="code-top">
+            <span class="label">LATEST CODE</span>
+            <span class="meta">2 min ago</span>
+          </div>
+          <div class="code-row">
+            <span class="code">9570313</span>
+            <span class="copy-tile"><svg><use href="#i-copy"/></svg></span>
+          </div>
+          <div class="code-foot">
+            <span class="meta"><bdi class="fa">اسنپ</bdi> · 236 T</span>
+            <span class="meta">Tap to copy</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 3. BALANCE HISTORY ============ -->
+<section class="screen" id="history">
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="main-scroll">
+    <div class="main-inner">
+      <article class="balance-card">
+        <div class="balance-top">
+          <span class="label">BALANCE</span>
+          <span class="bank">Bank Melli</span>
+        </div>
+        <div class="balance-amount">1,526<span class="unit">T</span></div>
+        <div class="balance-meta">Updated 19:07</div>
+        <button class="icon-btn tile history-btn" aria-label="Balance history"><svg><use href="#i-history"/></svg></button>
+      </article>
+
+      <div class="section-head">
+        <span class="label">MESSAGES</span>
+        <span class="count">12</span>
+      </div>
+
+      <div class="msg-clip">
+        <div class="msg-list">
+          <article class="msg">
+            <div class="avatar">S</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+              <p class="msg-text">I'm outside the office with the papers. Come down when you can, the lobby is crowded.</p>
+            </div>
+          </article>
+          <article class="msg">
+            <div class="avatar">D</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+              <p class="msg-text">Did you renew the car insurance? Call me when you're free.</p>
+            </div>
+          </article>
+          <article class="msg">
+            <div class="avatar">M</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Mina</span><span class="msg-time">Yesterday</span></div>
+              <p class="msg-text">Send me the address of the shoe store. I'll meet you there at six, and bring the blue bag.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <button class="expand-btn" aria-label="Show more messages"><svg><use href="#i-chevron-down"/></svg></button>
+
+      <div class="bottom-stack">
+        <p class="privacy">Only banks and saved contacts.</p>
+        <button class="code-card" aria-label="Copy bank code 9570313">
+          <div class="code-top">
+            <span class="label">LATEST CODE</span>
+            <span class="meta">2 min ago</span>
+          </div>
+          <div class="code-row">
+            <span class="code">9570313</span>
+            <span class="copy-tile"><svg><use href="#i-copy"/></svg></span>
+          </div>
+          <div class="code-foot">
+            <span class="meta"><bdi class="fa">اسنپ</bdi> · 236 T</span>
+            <span class="meta">Tap to copy</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+
+  <div class="scrim"></div>
+
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sheet-head">
+      <h2>Balance history</h2>
+      <button class="icon-btn" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="sheet-sub">Bank Melli · 1,526 T</div>
+
+    <div class="sheet-list">
+      <div class="day-head"><span>TODAY</span><span class="day-total profit">+326 T</span></div>
+
+      <div class="row">
+        <div class="row-main"><div class="row-name"><bdi class="fa">اسنپ</bdi></div><div class="row-time">19:07</div></div>
+        <div class="row-right"><div class="row-delta loss">−236 T</div><div class="row-after">1,526 T</div></div>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-name">Café</div><div class="row-time">18:22</div></div>
+        <div class="row-right"><div class="row-delta loss">−18 T</div><div class="row-after">1,762 T</div></div>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-name">Landlord</div><div class="row-time">16:40</div></div>
+        <div class="row-right"><div class="row-delta loss">−1,250 T</div><div class="row-after">1,780 T</div></div>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-name"><bdi class="fa">اسنپ</bdi></div><div class="row-time">12:15</div></div>
+        <div class="row-right"><div class="row-delta loss">−120 T</div><div class="row-after">3,030 T</div></div>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-name">Reza</div><div class="row-time">10:30</div></div>
+        <div class="row-right"><div class="row-delta loss">−450 T</div><div class="row-after">3,150 T</div></div>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-name">Salary</div><div class="row-time">09:10</div></div>
+        <div class="row-right"><div class="row-delta profit">+2,400 T</div><div class="row-after">3,600 T</div></div>
+      </div>
+
+      <div class="day-head"><span>YESTERDAY</span><span class="day-total loss">−47 T</span></div>
+
+      <div class="row">
+        <div class="row-main"><div class="row-name">Grocer</div><div class="row-time">20:14</div></div>
+        <div class="row-right"><div class="row-delta loss">−32 T</div><div class="row-after">1,200 T</div></div>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-name">Refund</div><div class="row-time">18:03</div></div>
+        <div class="row-right"><div class="row-delta profit">+80 T</div><div class="row-after">1,232 T</div></div>
+      </div>
+      <div class="row">
+        <div class="row-main"><div class="row-name"><bdi class="fa">اسنپ</bdi></div><div class="row-time">12:00</div></div>
+        <div class="row-right"><div class="row-delta loss">−95 T</div><div class="row-after">1,152 T</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. SETUP / GUIDE ============ -->
+<section class="screen" id="guide">
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <span class="setup-label">SETUP</span>
+  </header>
+
+  <main class="guide">
+    <div class="eyebrow">FIRST RUN</div>
+    <h1>Four things before Quill can work.</h1>
+    <p class="lede">Quill reads messages on this phone. Nothing is uploaded or shared.</p>
+    <div class="ready-line"><span class="dot"></span>1 of 4 ready</div>
+
+    <div class="check-list">
+      <div class="check-card">
+        <div class="check-icon"><svg><use href="#i-message"/></svg></div>
+        <div class="check-copy">
+          <h2>SMS access</h2>
+          <p>Read bank codes and balance messages.</p>
+        </div>
+        <button class="btn primary">Allow</button>
+      </div>
+
+      <div class="check-card">
+        <div class="check-icon"><svg><use href="#i-bell"/></svg></div>
+        <div class="check-copy">
+          <h2>Notifications</h2>
+          <p>Show codes and balance changes as alerts.</p>
+        </div>
+        <button class="btn primary">Allow</button>
+      </div>
+
+      <div class="check-card">
+        <div class="check-icon"><svg><use href="#i-user"/></svg></div>
+        <div class="check-copy">
+          <h2>Contacts</h2>
+          <p>Show names instead of numbers.</p>
+        </div>
+        <span class="done-state"><svg><use href="#i-check"/></svg>Allowed</span>
+      </div>
+
+      <div class="check-card">
+        <div class="check-icon"><svg><use href="#i-battery"/></svg></div>
+        <div class="check-copy">
+          <h2>Unrestricted battery</h2>
+          <p>Keep listening when the screen is off.</p>
+        </div>
+        <button class="btn tonal">Settings</button>
+      </div>
+    </div>
+
+    <div class="guide-foot">
+      <p class="fine">You can change these later in Android settings.</p>
+      <button class="text-btn">Continue anyway</button>
+    </div>
+  </main>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 6. SETTINGS ============ -->
+<section class="screen" id="settings">
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <header class="settings-head">
+    <button class="icon-btn" aria-label="Back"><svg><use href="#i-chevron-left"/></svg></button>
+    <h1>Settings</h1>
+  </header>
+
+  <div class="settings-scroll">
+    <div class="sec-label label">BANK SENDERS</div>
+    <div class="group">
+      <div class="group-row">
+        <div class="row-copy">
+          <div class="row-title">Bank Melli</div>
+          <div class="row-sub">BankMelli</div>
+        </div>
+        <button class="ghost-btn" aria-label="Remove BankMelli"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div class="group-row">
+        <div class="row-copy">
+          <div class="row-title">Bank Melli</div>
+          <div class="row-sub">9830 ••••</div>
+        </div>
+        <button class="ghost-btn" aria-label="Remove second Bank Melli sender"><svg><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <button class="add-btn"><svg><use href="#i-plus"/></svg>Add sender</button>
+
+    <div class="sec-label label">NOTIFICATIONS</div>
+    <div class="group">
+      <div class="group-row">
+        <div class="row-copy">
+          <div class="row-title">Codes</div>
+          <div class="row-sub">Tap to copy, no app open</div>
+        </div>
+        <span class="switch on" role="switch" aria-checked="true" aria-label="Code notifications"></span>
+      </div>
+      <div class="group-row">
+        <div class="row-copy">
+          <div class="row-title">Balance</div>
+          <div class="row-sub">Delta and new balance</div>
+        </div>
+        <span class="switch on" role="switch" aria-checked="true" aria-label="Balance notifications"></span>
+      </div>
+    </div>
+
+    <div class="sec-label label">APP</div>
+    <div class="group">
+      <div class="group-row">
+        <div class="row-copy">
+          <div class="row-title">Permission guide</div>
+          <div class="row-sub">All four granted</div>
+        </div>
+        <span class="row-chevron"><svg><use href="#i-chevron-right"/></svg></span>
+      </div>
+      <div class="group-row">
+        <div class="row-copy">
+          <div class="row-title">Clear history</div>
+          <div class="row-sub">200 balances · 100 messages stored</div>
+        </div>
+        <span class="row-chevron"><svg><use href="#i-chevron-right"/></svg></span>
+      </div>
+    </div>
+
+    <p class="settings-foot">Quill 0.1.0<br>No internet permission · Nothing leaves this phone</p>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 5. NOTIFICATIONS ============ -->
+<section class="screen" id="notifications">
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <div class="lock">
+    <div class="lock-clock">19:09</div>
+    <div class="lock-date">Tuesday, December 2</div>
+
+    <div class="notif-list">
+      <article class="notif">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· now</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <h3>Code <span class="accent">9570313</span></h3>
+        <p><bdi class="fa">اسنپ</bdi> · 236 T · Tap to copy</p>
+      </article>
+
+      <article class="notif">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· now</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <h3><span class="loss">−236 T</span> · <bdi class="fa">اسنپ</bdi></h3>
+        <p>Balance 1,526 T</p>
+      </article>
+    </div>
+
+    <div class="lock-foot">Swipe up to open</div>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+</body>
+</html>

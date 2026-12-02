@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quill — icon candidates</title>
+<style>
+  @font-face {
+    font-family: "Noto Old Persian";
+    src: url("assets/NotoSansOldPersian-Regular.ttf") format("truetype");
+  }
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("assets/JetBrainsMono-Variable.ttf") format("truetype");
+    font-weight: 100 800;
+  }
+  body {
+    margin: 0;
+    padding: 36px;
+    background: #000;
+    color: #e8e6ea;
+    font-family: "JetBrains Mono", monospace;
+  }
+  h1 { margin: 0 0 6px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+  .note { margin: 0 0 28px; color: #a8a3ad; font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; max-width: 980px; }
+  .card {
+    border: 1px solid #232328;
+    border-radius: 16px;
+    padding: 20px 18px 16px;
+    background: #0a0a0b;
+  }
+  .row { display: flex; align-items: flex-end; gap: 14px; }
+  .tile {
+    display: grid;
+    place-items: center;
+    background: #7daeec;
+    color: #00284a;
+    border-radius: 30px;
+    width: 132px;
+    height: 132px;
+    flex: 0 0 132px;
+  }
+  .tile.small { width: 48px; height: 48px; border-radius: 11px; flex: 0 0 48px; }
+  .sign { font-family: "Noto Old Persian"; font-size: 82px; line-height: 1; }
+  .tile.small .sign { font-size: 30px; }
+  .meta { margin-top: 16px; }
+  .name { font-size: 14px; font-weight: 600; }
+  .cp { margin-top: 3px; color: #6f6a74; font-size: 11px; }
+  .ink {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #16161a;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #a8a3ad;
+    font-size: 11px;
+  }
+  .ink .dark {
+    width: 28px; height: 28px; border-radius: 7px;
+    display: grid; place-items: center;
+    background: #101012; border: 1px solid #232328;
+    color: #7daeec; font-family: "Noto Old Persian"; font-size: 17px;
+  }
+</style>
+</head>
+<body>
+<h1>Launcher icon — Noto Sans Old Persian</h1>
+<p class="note">Blue tile, near-black glyph. Small tile is 48 px, actual launcher size.</p>
+<div class="grid" id="grid"></div>
+<script>
+  const signs = [
+    ["a", "\u{103A0}", "U+103A0"],
+    ["ka", "\u{103A3}", "U+103A3"],
+    ["ku", "\u{103A4}", "U+103A4"],
+    ["mi", "\u{103B7}", "U+103B7"],
+    ["vi", "\u{103BB}", "U+103BB"],
+    ["za", "\u{103C0}", "U+103C0"],
+    ["ha", "\u{103C3}", "U+103C3"],
+    ["100", "\u{103D5}", "U+103D5"]
+  ];
+  document.getElementById("grid").innerHTML = signs.map(([name, sign, cp]) => `
+    <div class="card">
+      <div class="row">
+        <div class="tile"><span class="sign">${sign}</span></div>
+        <div class="tile small"><span class="sign">${sign}</span></div>
+      </div>
+      <div class="meta"><div class="name">${name}</div><div class="cp">${cp}</div></div>
+      <div class="ink"><span class="dark">${sign}</span> dark-tile variant</div>
+    </div>`).join("");
+</script>
+</body>
+</html>
