@@ -1,0 +1,150 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without a leading v (for example 0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  ANDROID_COMPILE_SDK: "37.2"
+  ANDROID_BUILD_TOOLS: "36.0.0"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@v5
+
+      - name: Resolve the release version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          case "$VERSION" in
+            *[!0-9.]*|"") echo "Invalid version: $VERSION" >&2; exit 1 ;;
+          esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install the project SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "Android SDK not found at $SDK_ROOT" >&2
+            exit 1
+          fi
+          SDKMANAGER="$(find "$SDK_ROOT" -path '*/cmdline-tools/*/bin/sdkmanager' -type f | sort | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $SDK_ROOT" >&2
+            exit 1
+          fi
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/build-tools/${ANDROID_BUILD_TOOLS}" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" \
+            "platforms;android-${ANDROID_COMPILE_SDK}" \
+            "build-tools;${ANDROID_BUILD_TOOLS}"
+
+      - name: Prepare release signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.QUILL_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.QUILL_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.QUILL_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.QUILL_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Missing required release secret: $name" >&2
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > quill-release.jks
+          chmod 600 quill-release.jks
+          cat > keystore.properties <<EOF
+          storeFile=quill-release.jks
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          chmod 600 keystore.properties
+
+      - name: Run unit tests and lint
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug
+
+      - name: Build the signed release APK
+        run: ./gradlew :app:packageReleaseApk -PquillVersion="${{ steps.version.outputs.version }}"
+
+      - name: Verify the APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          APK="dist/Quill-v${VERSION}.apk"
+          test -f "$APK"
+          "$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS}/apksigner" verify --print-certs "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS}/aapt" dump badging "$APK")"
+          echo "$BADGING" | grep -F "versionName='${VERSION}'"
+          echo "$BADGING" | grep -F "versionCode='$(echo "$VERSION" | awk -F. '{printf "%d", $1*10000+$2*100+$3}')'"
+          if "$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS}/aapt" dump permissions "$APK" \
+              | grep -Fq "android.permission.INTERNET"; then
+            echo "Unexpected INTERNET permission in release APK" >&2
+            exit 1
+          fi
+          (cd dist && sha256sum "Quill-v${VERSION}.apk" > "Quill-v${VERSION}.apk.sha256")
+
+      - name: Upload the release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Quill-v${{ steps.version.outputs.version }}
+          path: |
+            dist/Quill-v${{ steps.version.outputs.version }}.apk
+            dist/Quill-v${{ steps.version.outputs.version }}.apk.sha256
+          if-no-files-found: error
+
+      - name: Publish the GitHub release
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          TAG="${{ steps.version.outputs.tag }}"
+          gh release create "$TAG" \
+            "dist/Quill-v${VERSION}.apk" \
+            "dist/Quill-v${VERSION}.apk.sha256" \
+            --title "Quill $TAG" \
+            --generate-notes \
+            --latest

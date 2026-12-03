@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 
 class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         val pending = goAsync()
         val segments = Telephony.Sms.Intents.getMessagesFromIntent(intent)
             .filter { !it.displayMessageBody.isNullOrEmpty() }

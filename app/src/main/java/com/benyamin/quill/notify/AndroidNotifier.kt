@@ -1,6 +1,8 @@
 package com.benyamin.quill.notify
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -62,7 +64,7 @@ class AndroidNotifier(
             .setAutoCancel(true)
             .setContentIntent(copy)
             .build()
-        NotificationManagerCompat.from(context).notify(CODES, notification)
+        post(CODES, notification)
     }
 
     override suspend fun balance(event: BalanceEvent) {
@@ -83,7 +85,13 @@ class AndroidNotifier(
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(open)
             .build()
-        NotificationManagerCompat.from(context).notify(BALANCE, notification)
+        post(BALANCE, notification)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun post(id: Int, notification: Notification) {
+        // The callers return early unless canNotify() confirms POST_NOTIFICATIONS.
+        NotificationManagerCompat.from(context).notify(id, notification)
     }
 
     private fun canNotify(): Boolean =
