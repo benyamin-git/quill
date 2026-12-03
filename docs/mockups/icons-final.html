@@ -28,19 +28,16 @@
   .icon {
     display: grid;
     place-items: center;
-    background: #0a0a0b;
+    background: #000000;
     color: #ffffff;
     border: 1px solid #1b1b1f;
   }
   .sign { font-family: "Noto Old Persian"; line-height: 1; }
+  .art { display: block; width: 100%; height: 100%; fill: currentColor; }
   .i192 { width: 192px; height: 192px; border-radius: 44px; }
-  .i192 .sign { font-size: 122px; }
   .i96 { width: 96px; height: 96px; border-radius: 22px; }
-  .i96 .sign { font-size: 61px; }
   .i48 { width: 48px; height: 48px; border-radius: 11px; }
-  .i48 .sign { font-size: 30px; }
   .i24 { width: 24px; height: 24px; border-radius: 6px; }
-  .i24 .sign { font-size: 15px; }
   .label { color: #6f6a74; font-size: 11px; margin-top: 8px; }
 
   .wall {
@@ -59,7 +56,6 @@
     background: rgba(180, 196, 255, .16);
     color: #cfd8ff;
   }
-  .themed .sign { font-size: 58px; }
 
   .mark {
     display: grid;
@@ -74,26 +70,32 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="quill-mark" viewBox="0 0 1024 1024">
+    <path fill="currentColor" d="M444.661 797.025Q373.81 727.475 320.51 679.05Q267.211 630.625 226.911 596.5Q186.611 562.375 154.111 536.375Q184.011 508.425 228.211 461.3Q272.411 414.175 324.411 354.05Q376.411 293.925 429.06 226.975L441.411 233.475Q393.961 329.025 356.26 399.875Q318.56 470.725 286.711 528.575Q311.411 569.525 353.01 633.55Q394.611 697.575 455.711 787.275ZM533.711 791.825Q527.211 691.075 521.361 617.3Q515.51 543.525 509.986 489.25Q504.461 434.975 497.961 393.375Q491.461 351.775 483.336 315.7Q475.211 279.625 464.161 241.275Q481.06 244.525 497.961 246.475Q514.861 248.425 532.411 248.425Q550.611 248.425 568.486 246.475Q586.361 244.525 604.561 241.275Q595.461 273.775 588.311 309.525Q581.161 345.275 575.311 389.475Q569.461 433.675 564.91 490.875Q560.361 548.075 556.785 621.85Q553.211 695.625 550.611 791.825Z"/>
+    <path fill="currentColor" d="M642.096 596.861Q642.71 589.493 643.17 581.971Q643.631 574.45 643.631 566.775Q643.631 558.179 642.863 549.122Q642.096 540.066 640.561 530.549Q655.604 538.531 682.773 545.285Q709.943 552.039 754.458 555.723Q753.537 544.057 751.695 530.549Q767.045 538.838 795.135 545.592Q823.226 552.346 869.89 556.03V563.091Q836.734 568.31 814.783 573.682Q792.833 579.055 778.404 584.735Q763.975 590.414 752.923 596.861Q753.537 588.879 753.997 580.743Q754.458 572.608 754.458 564.012Q722.837 568.924 701.654 574.296Q680.471 579.669 666.502 585.195Q652.534 590.721 642.096 596.861ZM700.426 797.025Q697.356 761.72 694.593 736.085Q691.83 710.451 689.067 691.571Q686.304 672.69 683.234 658.107Q680.164 643.525 676.48 630.938Q672.796 618.351 667.577 604.843Q682.927 607.913 699.812 607.913Q707.794 607.913 716.236 607.145Q724.679 606.378 733.889 604.843Q728.67 618.965 724.525 635.236Q720.381 651.507 717.464 673.15Q714.548 694.794 712.245 724.88Q709.943 754.966 708.408 797.025ZM803.578 797.025Q800.508 761.72 797.898 736.085Q795.289 710.451 792.526 691.571Q789.763 672.69 786.693 658.107Q783.623 643.525 779.785 630.938Q775.948 618.351 771.036 604.843Q786.386 607.913 803.271 607.913Q811.253 607.913 819.695 607.145Q828.138 606.378 837.348 604.843Q832.129 618.965 827.984 635.236Q823.84 651.507 820.77 673.15Q817.7 694.794 815.551 724.88Q813.402 754.966 811.56 797.025Z"/>
+  </symbol>
+</svg>
 <h1>Quill — final icon</h1>
-<p class="note">Sign <span style="font-family:'Noto Old Persian'">𐎤</span> (ku) from Noto Sans Old Persian. Monochrome: white glyph, black tile; the themed variant is what Android draws on a wallpaper.</p>
+<p class="note">Signs <span class="sign">𐎤</span> (ku) + <span class="sign">𐎡</span> (i) from Noto Sans Old Persian, 63.5% / 30% side-low. Monochrome: white marks, black tile; the themed variant is what Android draws on a wallpaper.</p>
 
 <div class="section">
   <div class="caption">LAUNCHER — 192 / 96 / 48 / 24</div>
   <div class="row">
     <div>
-      <div class="icon i192"><span class="sign">𐎤</span></div>
+      <div class="icon i192"><svg class="art" viewBox="0 0 1024 1024" aria-hidden="true"><use href="#quill-mark"/></svg></div>
       <div class="label">192 px</div>
     </div>
     <div>
-      <div class="icon i96"><span class="sign">𐎤</span></div>
+      <div class="icon i96"><svg class="art" viewBox="0 0 1024 1024" aria-hidden="true"><use href="#quill-mark"/></svg></div>
       <div class="label">96 px</div>
     </div>
     <div>
-      <div class="icon i48"><span class="sign">𐎤</span></div>
+      <div class="icon i48"><svg class="art" viewBox="0 0 1024 1024" aria-hidden="true"><use href="#quill-mark"/></svg></div>
       <div class="label">48 px</div>
     </div>
     <div>
-      <div class="icon i24"><span class="sign">𐎤</span></div>
+      <div class="icon i24"><svg class="art" viewBox="0 0 1024 1024" aria-hidden="true"><use href="#quill-mark"/></svg></div>
       <div class="label">24 px</div>
     </div>
   </div>
@@ -104,11 +106,11 @@
   <div class="wall">
     <div class="row">
       <div>
-        <div class="themed"><span class="sign">𐎤</span></div>
+        <div class="themed"><svg class="art" viewBox="0 0 1024 1024" aria-hidden="true"><use href="#quill-mark"/></svg></div>
         <div class="label">system tint, circle mask</div>
       </div>
       <div>
-        <div class="themed" style="border-radius: 22px"><span class="sign">𐎤</span></div>
+        <div class="themed" style="border-radius: 22px"><svg class="art" viewBox="0 0 1024 1024" aria-hidden="true"><use href="#quill-mark"/></svg></div>
         <div class="label">squircle mask</div>
       </div>
     </div>
