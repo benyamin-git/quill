@@ -50,8 +50,13 @@ run again for existing installs.
 `dist/Quill-v0.1.1.apk` (2,982,103 bytes,
 `6a79b8045d44f05510cb0cf7640d7703a8a12a7227f52d4f8f614db71d7324b9`), version
 `0.1.1` / `101`, signed `CN=Quill Release, O=Quill, C=IR`, with 0 `INTERNET`
-permissions. The CI artifact is the artifact of record; its checksum is in the
-published `.sha256`.
+permissions.
+
+The workflow artifact of record is the published
+[Quill-v0.1.1.apk](https://github.com/benyamin-git/quill/releases/download/v0.1.1/Quill-v0.1.1.apk)
+(2,984,191 bytes,
+`dc8e955432152eab4d89e54c498a45a28ad1b9c5943ab6d2192f6261bd030d79`), which
+matches its `.sha256` and has the same version, signer, and permission set.
 
 ## Still outstanding
 
