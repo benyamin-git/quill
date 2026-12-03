@@ -124,9 +124,7 @@ manual dispatch). The release workflow reads these secrets:
 
 It runs unit tests and lint, packages the signed APK, verifies `versionName`,
 `versionCode`, the signature, and the absence of `INTERNET`, writes the
-`.sha256`, uploads the artifact, and on a tag creates a draft GitHub release.
-Review the draft and publish it manually; the workflow never marks a release
-latest or publishes it.
+`.sha256`, uploads the artifact, and on a tag publishes the GitHub release.
 
 ## Architecture and data flow
 
@@ -241,10 +239,6 @@ disabled in the manifest.
   black.
 - The latest-code card stays pinned at the bottom; do not move it into the
   message list.
-- Launcher artwork is the approved pcon two-sign mark (`ku` `𐎤` + `i` `𐎡`) in
-  `ic_launcher_foreground.xml` and `ic_launcher_monochrome.xml`; the
-  notification small icon and splash keep the single `ku` mark. Keep both
-  adaptive layers and `docs/mockups/icons-final.html` in sync.
 - The SMS and contacts backfill flags live in DataStore
   (`sms_backfill_done_v2`, `contacts_backfill_done`). Changing parser behaviour
   does not re-import an already-backfilled inbox; bump the SMS key or clear app

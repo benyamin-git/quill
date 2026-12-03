@@ -133,7 +133,7 @@ jobs:
             dist/Quill-v${{ steps.version.outputs.version }}.apk.sha256
           if-no-files-found: error
 
-      - name: Create the draft GitHub release
+      - name: Publish the GitHub release
         if: github.event_name == 'push'
         shell: bash
         env:
@@ -147,4 +147,4 @@ jobs:
             "dist/Quill-v${VERSION}.apk.sha256" \
             --title "Quill $TAG" \
             --generate-notes \
-            --draft
+            --latest

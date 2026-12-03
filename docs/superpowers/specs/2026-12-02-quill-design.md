@@ -118,7 +118,7 @@ must not interfere with it. Everything is local: parsing, storage, notifications
 | 33 | Messages: name + relative date, 3-line clamp, newest first, no grouping | Dense but calm list | decided | user |
 | 34 | Settings: one row per sender, two toggles, guide, clear history, version, no-internet line | Everything configurable in one screen | decided | user |
 | 35 | Guide: SMS → Notifications → Contacts → Battery, per-item button, "Continue anyway" | Permissions are the main failure mode | decided | user |
-| 36 | Launcher icon: ku `𐎤` + i `𐎡` (Noto Sans Old Persian), white on black, themed monochrome layer; notification and splash keep ku | Approved pcon two-sign mark; writing-tool link | decided | user |
+| 36 | Icon: ku `𐎤` (Noto Sans Old Persian), white on black, themed monochrome layer | Chosen from the sheet; writing-tool link | decided | user |
 | 37 | Two channels with sound; code tap copies + dismisses; balance tap opens app; lock-screen content visible | Fast access, quiet privacy trade-off accepted | decided | user |
 | 38 | InPlace toolchain: JDK 17, AGP 9.4.1, Kotlin 2.4.21, Gradle 9.6.0, Compose BOM 2026.09.00, no Room/Hilt | Known-good on this machine | decided | user |
 | 39 | `compileSdk 37.2`, `targetSdk 36`, `minSdk 36` | One device, no legacy branches | decided | user |
@@ -267,7 +267,7 @@ disabled copy tile; the message list shows "No messages yet" and no chevron.
   `kumiho-api36` — all present.
 - Fonts: JetBrains Mono (OFL, already in the mockups) and Vazirmatn (OFL,
   already downloaded for the mockups). Noto Sans Old Persian (OFL) is only used
-  to extract the ku and i paths; the font is not bundled.
+  to extract the ku path; the font is not bundled.
 - Public repo and four Actions secrets (`QUILL_KEYSTORE_BASE64`,
   `QUILL_STORE_PASSWORD`, `QUILL_KEY_ALIAS`, `QUILL_KEY_PASSWORD`) before the
   first tag.
