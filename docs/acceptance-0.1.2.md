@@ -47,9 +47,17 @@ publishing it immediately. It uploads the APK and its `.sha256` and leaves the
 release unmarked as latest. The version, signature, and permission checks are
 unchanged.
 
+## Workflow artifact
+
+The v0.1.2 workflow
+([run 47152702441](https://github.com/benyamin-git/quill/actions/runs/47152702441))
+produced the draft release asset `Quill-v0.1.2.apk` (2,985,275 bytes,
+`f280618434c0c553433da98adff3b2d62a9f8b0bfde09ea16ccdee7095507a96`), which
+matches its `.sha256` and has the same version, signer, and permission set as
+the local build.
+
 ## Still outstanding
 
-- The workflow artifact of record is recorded here after the `v0.1.2` run.
 - Install v0.1.2 on the S25 FE and confirm the launcher and themed icon.
 - The v0.1.1 physical-phone check is still pending.
 - Publish the draft manually after review.
