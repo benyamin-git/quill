@@ -2,6 +2,8 @@ package com.benyamin.quill.sms
 
 import com.benyamin.quill.data.model.BalanceKind
 import com.benyamin.quill.data.model.IngestResult
+import com.benyamin.quill.data.model.NewCharge
+import com.benyamin.quill.data.model.NewCode
 import com.benyamin.quill.data.model.NewSender
 import com.benyamin.quill.data.model.SenderSource
 import kotlinx.coroutines.runBlocking
@@ -145,6 +147,49 @@ class SmsIngestorTest {
         assertEquals(1, balances.count())
         assertEquals(1, charges.items.size)
         assertEquals(0, notifier.codes.size + notifier.balances.size)
+    }
+
+    @Test
+    fun `re-ingesting the inbox repairs a stale code card`() = runBlocking {
+        addBankSender()
+        val bodies = (1..25).map { n ->
+            "بانک ملی ایران\nخرید\nفروشگاه $n\nمبلغ ${n}000\nرمز ${1_000_000 + n}"
+        }
+        val times = bodies.indices.map { now + it * 60_000L }
+        // The state after v0.1.0's second backfill: recent charges exist and
+        // the card sits on the newest code outside the 20-charge window.
+        for (i in 5 until 25) {
+            charges.insert(
+                NewCharge(
+                    "bank-melli", (i + 1) * 1_000L, null, times[i],
+                    rawHash("9830", bodies[i], times[i]),
+                ),
+            )
+        }
+        codes.replace(
+            NewCode(
+                "bank-melli", "Bank Melli", "1000005", null, 6_000, times[4],
+                rawHash("9830", bodies[4], times[4]),
+            ),
+        )
+
+        bodies.forEachIndexed { i, body ->
+            ingestor.ingest("9830", body, times[i], notify = false)
+        }
+
+        assertEquals("1000025", codes.latestCode?.code)
+    }
+
+    @Test
+    fun `an older code cannot replace the latest code`() = runBlocking {
+        addBankSender()
+        val newest = "بانک ملی ایران\nخرید\nفروشگاه 2\nمبلغ 2,000\nرمز 2000002"
+        val older = "بانک ملی ایران\nخرید\nفروشگاه 1\nمبلغ 1,000\nرمز 1000001"
+
+        ingestor.ingest("9830", newest, now, notify = false)
+        ingestor.ingest("9830", older, now - 60_000, notify = false)
+
+        assertEquals("2000002", codes.latestCode?.code)
     }
 
     @Test

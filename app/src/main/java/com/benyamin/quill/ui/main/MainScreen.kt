@@ -36,7 +36,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.benyamin.quill.R
@@ -62,7 +61,7 @@ fun MainScreen(
     var visible by rememberSaveable { mutableIntStateOf(3) }
     val total = state.messages.size
     val cap = minOf(total, 100)
-    val expanded = visible >= cap
+    val expanded = visible > 3
     Column(
         modifier
             .fillMaxSize()
@@ -173,14 +172,6 @@ fun MainScreen(
             }
         }
         Column(Modifier.padding(horizontal = 16.dp)) {
-            Text(
-                "Only banks and saved contacts.",
-                modifier = Modifier.fillMaxWidth(),
-                fontSize = 12.sp,
-                color = QuillColors.Text2,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(8.dp))
             CodeCard(state.code, now, onCopyCode)
         }
     }

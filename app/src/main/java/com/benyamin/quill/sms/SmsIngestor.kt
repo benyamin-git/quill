@@ -78,14 +78,15 @@ class SmsIngestor(
             val chargeId = charges.insert(
                 NewCharge(bankId, code.amountRial ?: 0L, code.merchant, occurredAt, hash),
             )
-            if (chargeId == -1L) return IngestResult.CODE
+            // A re-scanned inbox can hit a charge that was deduplicated; the
+            // card must still hear about the code. CodeDao keeps the newest.
             codes.replace(
                 NewCode(
                     bankId, bankLabel, code.code, code.merchant, code.amountRial,
                     occurredAt, hash,
                 ),
             )
-            if (notify) {
+            if (notify && chargeId != -1L) {
                 notifier.code(
                     LatestCode(
                         bankId, bankLabel, code.code, code.merchant, code.amountRial, occurredAt,
@@ -93,7 +94,7 @@ class SmsIngestor(
                 )
             }
             charges.prune(20)
-            revision()
+            if (chargeId != -1L) revision()
             return IngestResult.CODE
         }
 

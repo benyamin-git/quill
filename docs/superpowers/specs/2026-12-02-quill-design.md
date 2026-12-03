@@ -37,7 +37,8 @@ must not interfere with it. Everything is local: parsing, storage, notifications
    and a three-line clamp; messages from unknown senders and bank promos never
    appear and are not stored.
 7. The message list shows three cards initially. Each tap on the chevron adds
-   five; when everything is visible the control becomes "Show less".
+   five; any state past three cards shows "Show less", which collapses back to
+   three.
 8. Android settings show two Quill channels, "Codes" and "Balance"; disabling
    one stops only that notification type.
 9. Revoking SMS, contacts, or notification access makes the guide replace the
@@ -111,7 +112,7 @@ must not interfere with it. Everything is local: parsing, storage, notifications
 | 27 | Latest code kept until replaced, with its age, no auto-hide | The mockup behaviour, confirmed | decided | user |
 | 28 | Clear history in settings, behind a confirmation | Destructive action must confirm | decided | user |
 | 29 | AMOLED black, blue `#7daeec`, English only, JetBrains Mono; Vazirmatn for Persian data | Approved design; Persian merchants stay readable | decided | user |
-| 30 | Balance → messages (3, +5 per tap, fade + chevron, "show less") → privacy line → code card | Code near the thumb; no initial scroll | decided | user |
+| 30 | Balance → messages (3, +5 per tap, fade + chevron, collapse any time) → code card | Code near the thumb; no initial scroll | decided | user |
 | 31 | Code card: bank, code, age, merchant + amount, copy tile; tap copies with haptic | One-tap code is the core loop | decided | user |
 | 32 | History: 81% sheet, day groups with totals, delta and after-balance | Matches the approved sheet | decided | user |
 | 33 | Messages: name + relative date, 3-line clamp, newest first, no grouping | Dense but calm list | decided | user |

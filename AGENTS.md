@@ -208,12 +208,11 @@ disabled in the manifest.
 
 ## UI and guide gate
 
-- Main screen order: brand row, balance card, message section, privacy line,
-  code card. The code card is pinned at the bottom, outside the scrolling
-  message area.
+- Main screen order: brand row, balance card, message section, code card. The
+  code card is pinned at the bottom, outside the scrolling message area.
 - Messages show three cards initially; each chevron tap adds five, up to the
-  stored total (the UI cap is 100). When all are visible the control becomes
-  **Show less**.
+  stored total (the UI cap is 100). Any state past three cards shows **Show
+  less**, which collapses back to three.
 - The balance history is an 81%-height modal sheet with an independent
   `LazyColumn`, day groups, and day totals.
 - Settings: bank senders with a dashed add row, notification switches,
@@ -241,9 +240,13 @@ disabled in the manifest.
 - The latest-code card stays pinned at the bottom; do not move it into the
   message list.
 - The SMS and contacts backfill flags live in DataStore
-  (`sms_backfill_done`, `contacts_backfill_done`). Changing parser behaviour
-  does not re-import an already-backfilled inbox; clear app data or add an
-  explicit migration if a re-run is intended.
+  (`sms_backfill_done_v2`, `contacts_backfill_done`). Changing parser behaviour
+  does not re-import an already-backfilled inbox; bump the SMS key or clear app
+  data when a re-run is intended. The `_v2` key exists to rescan installs that
+  ran the v0.1.0 contacts pass and left an old code on the card.
+- The latest code is the newest by `occurred_at`, not the last message
+  processed. Re-ingesting the inbox repeats OTP charges, so `SmsIngestor` must
+  still call `CodeDao.replace`; the DAO's upsert rejects older rows.
 - If SMS injection via `adb emu sms send` returns `OK` but nothing arrives,
   check `adb logcat -b radio` for `no such table: raw`. The emulator's
   credential-encrypted telephony database can lose that table; deleting

@@ -107,6 +107,25 @@ class MainScreenTest {
     }
 
     @Test
+    fun collapsesAfterOneExpansionWithoutReachingTheEnd() {
+        content(state(messageCount = 20, shown = 20))
+
+        compose.onNodeWithContentDescription("Show more messages").performClick()
+        compose.onNodeWithText("Body number 8").assertExists()
+        compose.onNodeWithContentDescription("Show fewer messages")
+            .performScrollTo()
+            .performClick()
+        compose.onNodeWithText("Body number 4").assertDoesNotExist()
+    }
+
+    @Test
+    fun privacyLineIsNotShown() {
+        content(state(messageCount = 3, shown = 3))
+
+        compose.onNodeWithText("Only banks and saved contacts.").assertDoesNotExist()
+    }
+
+    @Test
     fun tappingTheCodeCardCopiesTheCode() {
         var copied: String? = null
         content(state(messageCount = 3, shown = 3), onCopyCode = { copied = it })

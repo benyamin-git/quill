@@ -165,6 +165,15 @@ class QuillDatabaseTest {
     }
 
     @Test
+    fun codeReplacementKeepsOnlyTheLatestByTime() = runBlocking {
+        codes.replace(code("1111", 200))
+        codes.replace(code("2222", 100))
+
+        assertEquals("1111", codes.latest()?.code)
+        assertEquals(200L, codes.latest()?.occurredAt)
+    }
+
+    @Test
     fun chargeMatchRemovesItFromCandidates() = runBlocking {
         val id = charges.insert(
             NewCharge("bank-melli", 3_790_000, "اسنپ", 1_000, "c1"),

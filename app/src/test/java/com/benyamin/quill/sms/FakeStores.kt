@@ -101,6 +101,8 @@ class FakeCodeStore : CodeStore {
         private set
 
     override suspend fun replace(code: NewCode) {
+        val current = latestCode
+        if (current != null && code.occurredAt < current.occurredAt) return
         latestCode = LatestCode(
             code.bankId, code.bankLabel, code.code, code.merchant, code.amountRial, code.occurredAt,
         )

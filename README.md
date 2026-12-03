@@ -60,8 +60,8 @@ uninstalling, which deletes stored history and settings. Keep
   no OTP matches, the bank name is shown.
 - **Saved-contact messages** — messages from contacts in the phone's address
   book appear newest first with relative dates and a three-line clamp. Three
-  cards are shown initially; the chevron adds five per tap until everything is
-  visible and then becomes **Show less**.
+  cards are shown initially; the chevron adds five per tap, and every expanded
+  state has a **Show less** control that collapses back to three.
 - **First-run import** — with SMS access granted, Quill imports the existing
   inbox through the same parser, oldest first, so the retention caps keep the
   newest data.

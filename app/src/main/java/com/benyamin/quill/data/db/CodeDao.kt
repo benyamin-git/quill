@@ -1,8 +1,6 @@
 package com.benyamin.quill.data.db
 
-import android.content.ContentValues
 import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
 import com.benyamin.quill.data.model.LatestCode
 import com.benyamin.quill.data.model.NewCode
 import com.benyamin.quill.data.store.CodeStore
@@ -11,18 +9,26 @@ import kotlinx.coroutines.withContext
 
 class CodeDao(private val helper: QuillDatabase) : CodeStore {
     override suspend fun replace(code: NewCode) = withContext(Dispatchers.IO) {
-        val values = ContentValues().apply {
-            put("id", 1)
-            put("bank_id", code.bankId)
-            put("bank_label", code.bankLabel)
-            put("code", code.code)
-            putNullable("merchant", code.merchant)
-            if (code.amountRial == null) putNull("amount_rial") else put("amount_rial", code.amountRial)
-            put("occurred_at", code.occurredAt)
-            put("raw_hash", code.rawHash)
-        }
-        helper.writableDatabase.insertWithOnConflict(
-            "codes", null, values, SQLiteDatabase.CONFLICT_REPLACE,
+        // Re-ingesting the inbox can deliver codes out of order; the card is
+        // always the newest message, never the last one processed.
+        helper.writableDatabase.execSQL(
+            """
+            INSERT INTO codes (id, bank_id, bank_label, code, merchant, amount_rial, occurred_at, raw_hash)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+              bank_id = excluded.bank_id,
+              bank_label = excluded.bank_label,
+              code = excluded.code,
+              merchant = excluded.merchant,
+              amount_rial = excluded.amount_rial,
+              occurred_at = excluded.occurred_at,
+              raw_hash = excluded.raw_hash
+            WHERE excluded.occurred_at >= codes.occurred_at
+            """.trimIndent(),
+            arrayOf<Any?>(
+                code.bankId, code.bankLabel, code.code, code.merchant,
+                code.amountRial, code.occurredAt, code.rawHash,
+            ),
         )
         Unit
     }

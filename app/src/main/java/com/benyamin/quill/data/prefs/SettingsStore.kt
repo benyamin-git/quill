@@ -14,7 +14,9 @@ class SettingsStore(private val context: Context) {
     private object Keys {
         val CODE_NOTIFICATIONS = booleanPreferencesKey("code_notifications")
         val BALANCE_NOTIFICATIONS = booleanPreferencesKey("balance_notifications")
-        val SMS_BACKFILL_DONE = booleanPreferencesKey("sms_backfill_done")
+        // v2 forces one inbox rescan for installs that ran the buggy v1
+        // contacts backfill and left the code card on an old OTP.
+        val SMS_BACKFILL_DONE = booleanPreferencesKey("sms_backfill_done_v2")
         val CONTACTS_BACKFILL_DONE = booleanPreferencesKey("contacts_backfill_done")
     }
 
