@@ -261,5 +261,5 @@ where work last stopped. Read it when starting work and rewrite it before
 finishing. Keep it to one line, for example:
 
 ```
-v0.1.0 implemented; publishing and device acceptance pending
+published v0.1.1; physical S25 FE check pending
 ```
