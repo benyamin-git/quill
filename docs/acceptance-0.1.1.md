@@ -38,6 +38,11 @@ run again for existing installs.
 - Manual emulator check: three cards, one chevron tap shows eight and a
   **Show fewer messages** control, tapping it collapses to three; the footer
   line is gone and the code card is still pinned at the bottom.
+- Manual repair check: with the card forced to `1609085` at 10 days old and the
+  DataStore flags cleared, the next launch rescanned the inbox and restored the
+  newest code (`5551234`) while the charge count stayed at 4, proving the
+  duplicate-charge path now updates the card. Both backfill passes ran without
+  moving the card backwards.
 
 ## Local artifact
 
