@@ -193,7 +193,9 @@ disabled in the manifest.
 
 ## Notifications
 
-- Channels: `codes` (high importance) and `balance` (default importance).
+- Channels: `codes` and `balance`, both high importance. The balance channel id
+  is `balance_v2`; Android cannot raise the importance of an existing channel,
+  and the old `balance` channel is deleted on startup.
 - Fixed ids: `CODES = 1001`, `BALANCE = 1002`. A new notification replaces the
   previous one of the same type.
 - Code: title `Code <code>`, text `<merchant> · <amount> T · Tap to copy` (bank

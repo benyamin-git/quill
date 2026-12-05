@@ -36,9 +36,11 @@ class AndroidNotifier(
         val balance = NotificationChannel(
             CHANNEL_BALANCE,
             "Balance",
-            NotificationManager.IMPORTANCE_DEFAULT,
+            NotificationManager.IMPORTANCE_HIGH,
         ).apply { description = "Balance changes" }
         manager.createNotificationChannels(listOf(codes, balance))
+        // Retire the default-importance channel from older installs.
+        manager.deleteNotificationChannel("balance")
     }
 
     override suspend fun code(code: LatestCode) {
@@ -81,7 +83,7 @@ class AndroidNotifier(
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText("Balance ${formatT(event.balanceRial)}")
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(open)
             .build()
