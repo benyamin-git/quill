@@ -131,7 +131,7 @@ is not configured.
 The APK is copied to `dist/Quill-v0.1.2.apk`. The release workflow uses the
 `QUILL_KEYSTORE_BASE64`, `QUILL_STORE_PASSWORD`, `QUILL_KEY_ALIAS`, and
 `QUILL_KEY_PASSWORD` secrets, verifies the APK with `apksigner` and `aapt`, and
-publishes the APK plus its `.sha256` on a `v*` tag.
+creates a draft release with the APK plus its `.sha256` on a `v*` tag.
 
 ## Docs
 

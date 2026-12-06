@@ -124,7 +124,8 @@ manual dispatch). The release workflow reads these secrets:
 
 It runs unit tests and lint, packages the signed APK, verifies `versionName`,
 `versionCode`, the signature, and the absence of `INTERNET`, writes the
-`.sha256`, uploads the artifact, and on a tag publishes the GitHub release.
+`.sha256`, uploads the artifact, and on a tag creates a draft GitHub release
+for review; publishing stays manual.
 
 ## Architecture and data flow
 
