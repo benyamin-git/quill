@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quill — notification mockups</title>
+<style>
+  @font-face {
+    font-family: "Vazirmatn";
+    src: url("assets/Vazirmatn-wght.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: block;
+  }
+
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("assets/JetBrainsMono-Variable.ttf") format("truetype");
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: block;
+  }
+
+  :root {
+    --bg: #000000;
+    --surface-1: #0a0a0b;
+    --surface-2: #101012;
+    --surface-3: #17171a;
+    --surface-4: #1f1f23;
+    --line: #232328;
+    --line-soft: #16161a;
+    --line-strong: #33333a;
+    --gesture: #3a3a42;
+    --text: #e8e6ea;
+    --text-2: #a8a3ad;
+    --text-body: #c8c4cc;
+    --outline: #6f6a74;
+    --primary: #7daeec;
+    --on-primary: #00284a;
+    --primary-line: #24384f;
+    --primary-surface: #0a1019;
+    --profit: #6dd58c;
+    --loss: #ffb4ab;
+    --warning: #ffdf9e;
+    --r-card: 12px;
+    --r-sheet: 16px;
+    --r-btn: 8px;
+    --r-chip: 6px;
+    --pad: 16px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: #050505;
+    color: var(--text);
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    padding: 32px;
+  }
+
+  .fa {
+    font-family: "Vazirmatn", sans-serif;
+    font-size: 1.08em;
+    font-weight: 500;
+  }
+
+  .screen {
+    position: relative;
+    width: 411px;
+    height: 891px;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid #26262b;
+    border-radius: 20px;
+  }
+
+  /* ---------- system chrome ---------- */
+
+  .statusbar {
+    height: 28px;
+    flex: 0 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--pad);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .status-icons svg { display: block; opacity: .82; }
+
+  .gesture-bar {
+    flex: 0 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .gesture-bar span {
+    width: 108px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--gesture);
+  }
+
+  /* ---------- shared notification anatomy ---------- */
+
+  .notif-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .notif {
+    padding: 12px 16px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sheet);
+    background: var(--surface-2);
+  }
+
+  .notif-code {
+    background: var(--primary-surface);
+    border-color: var(--primary-line);
+  }
+
+  .notif-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .app-icon {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 20px;
+    border-radius: var(--r-chip);
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .app-icon svg { width: 14px; height: 14px; }
+
+  .app-name { color: var(--text); font-weight: 600; }
+  .notif-chevron { margin-inline-start: auto; display: flex; color: var(--text-2); }
+  .notif-chevron svg { width: 14px; height: 14px; }
+
+  .label {
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+
+  .bank { color: var(--text-2); font-size: 12px; }
+
+  .hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-2);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .hint svg { width: 12px; height: 12px; }
+
+  /* ---------- code ---------- */
+
+  .code-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .code-value {
+    margin-top: 6px;
+    color: var(--primary);
+    font-size: 32px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+
+  .code-expanded .code-value { font-size: 32px; }
+
+  .code-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  .copy-tile {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--primary-line);
+    border-radius: var(--r-btn);
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  .copy-tile svg { width: 16px; height: 16px; }
+
+  .code-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    color: var(--text-body);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* ---------- balance ---------- */
+
+  .balance-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .delta-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .delta {
+    font-size: 24px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+  .notif-expanded .delta { font-size: 32px; }
+
+  .loss { color: var(--loss); }
+  .profit { color: var(--profit); }
+
+  .merchant {
+    color: var(--text);
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .balance-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .balance-foot strong {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* ---------- message ---------- */
+
+  .msg-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .avatar {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--surface-3);
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .msg-copy { min-width: 0; flex: 1; }
+
+  .msg-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .msg-name {
+    color: var(--text);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+
+  .msg-time {
+    color: var(--text-2);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .msg-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 4px 0 0;
+    color: var(--text-body);
+    font-size: 14px;
+    line-height: 21px;
+  }
+  .notif-expanded .msg-text {
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+
+  .msg-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+
+  /* ---------- lock screen ---------- */
+
+  .lock {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px var(--pad) 0;
+  }
+
+  .lock-clock {
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.04em;
+  }
+
+  .lock-date {
+    margin-top: 8px;
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .lock .notif-list { margin-top: 36px; }
+
+  .lock-foot {
+    margin-top: auto;
+    padding: 24px 0;
+    color: var(--text-2);
+    font-size: 12px;
+    letter-spacing: .04em;
+  }
+
+  /* ---------- shade ---------- */
+
+  .shade {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 4px var(--pad) 0;
+  }
+
+  .grabber {
+    width: 36px;
+    height: 4px;
+    margin: 4px auto 20px;
+    border-radius: 999px;
+    background: var(--gesture);
+  }
+
+  .shade-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .shade-title {
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+
+  .shade-date {
+    margin-top: 2px;
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .clear-btn {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .shade .notif-list { margin-top: 20px; }
+
+  /* ---------- heads-up ---------- */
+
+  .heads-up-wrap {
+    position: absolute;
+    top: 36px;
+    inset-inline: 12px;
+    z-index: 2;
+  }
+
+  .heads-up {
+    padding: 12px 16px 14px;
+    border: 1px solid var(--primary-line);
+    border-radius: var(--r-sheet);
+    background: var(--primary-surface);
+  }
+
+  .heads-up .code-value { margin-top: 4px; }
+
+  .heads-up-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .heads-up .code-meta { margin-top: 0; }
+
+  .heads-up .copy-tile {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+
+  .heads-up-screen .lock { padding-top: 210px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-ku" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M14.29 22.0Q11.80 19.55 9.93 17.86Q8.06 16.16 6.65 14.96Q5.23 13.76 4.09 12.85Q5.14 11.87 6.69 10.22Q8.24 8.56 10.07 6.45Q11.89 4.34 13.74 2.0L14.17 2.22Q12.51 5.58 11.19 8.06Q9.86 10.55 8.75 12.58Q9.61 14.01 11.07 16.26Q12.53 18.51 14.67 21.65ZM17.41 21.81Q17.18 18.28 16.98 15.69Q16.77 13.10 16.58 11.20Q16.38 9.29 16.16 7.83Q15.93 6.37 15.64 5.11Q15.36 3.84 14.97 2.50Q15.56 2.61 16.16 2.68Q16.75 2.75 17.37 2.75Q18.00 2.75 18.63 2.68Q19.26 2.61 19.90 2.50Q19.58 3.64 19.33 4.89Q19.08 6.15 18.87 7.70Q18.67 9.25 18.51 11.25Q18.35 13.26 18.22 15.85Q18.10 18.44 18.00 21.81Z"/>
+    </symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 15 6-6 6 6"/>
+    </symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9 6 6 6-6 6"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="9" width="12" height="12" rx="2"/>
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ============ 1. LOCK SCREEN ============ -->
+<section class="screen" id="notif-lock">
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <div class="lock">
+    <div class="lock-clock">19:09</div>
+    <div class="lock-date">Tuesday, December 2</div>
+
+    <div class="notif-list">
+      <article class="notif notif-code">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· now</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <div class="code-top">
+          <span class="label">Latest code</span>
+          <span class="hint"><svg><use href="#i-copy"/></svg>Tap to copy</span>
+        </div>
+        <div class="code-value">9570313</div>
+        <div class="code-meta">
+          <bdi class="fa" lang="fa" dir="rtl">اسنپ</bdi>
+          <span>·</span>
+          <span>236 T</span>
+          <span class="bank">· Bank Melli</span>
+        </div>
+      </article>
+
+      <article class="notif">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· 1m</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <div class="balance-top">
+          <span class="label">Balance</span>
+          <span class="bank">Bank Melli</span>
+        </div>
+        <div class="delta-row">
+          <span class="delta loss">−236 T</span>
+          <span>·</span>
+          <bdi class="fa merchant" lang="fa" dir="rtl">اسنپ</bdi>
+        </div>
+        <div class="balance-foot">
+          <span>New balance <strong>1,526 T</strong></span>
+          <span class="hint">Tap to open</span>
+        </div>
+      </article>
+
+      <article class="notif">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· 3m</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <div class="msg-row">
+          <span class="avatar">S</span>
+          <div class="msg-copy">
+            <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+            <p class="msg-text">I'm outside the office with the papers. Come down when you can.</p>
+            <div class="msg-foot"><span class="hint">Tap to open</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="notif">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· 57m</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <div class="msg-row">
+          <span class="avatar">D</span>
+          <div class="msg-copy">
+            <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+            <p class="msg-text">Did you renew the car insurance? Call me when you're free.</p>
+            <div class="msg-foot"><span class="hint">Tap to open</span></div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="lock-foot">Swipe up to open</div>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 2. SHADE — COLLAPSED ============ -->
+<section class="screen" id="notif-shade-collapsed">
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <div class="shade">
+    <div class="grabber"></div>
+    <div class="shade-head">
+      <div>
+        <div class="shade-title">Notifications</div>
+        <div class="shade-date">Tuesday, December 2</div>
+      </div>
+      <button class="clear-btn">Clear all</button>
+    </div>
+
+    <div class="notif-list">
+      <article class="notif notif-code">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· now</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <div class="code-top">
+          <span class="label">Latest code</span>
+          <span class="hint"><svg><use href="#i-copy"/></svg>Tap to copy</span>
+        </div>
+        <div class="code-value">9570313</div>
+        <div class="code-meta">
+          <bdi class="fa" lang="fa" dir="rtl">اسنپ</bdi>
+          <span>·</span>
+          <span>236 T</span>
+          <span class="bank">· Bank Melli</span>
+        </div>
+      </article>
+
+      <article class="notif">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· 1m</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <div class="balance-top">
+          <span class="label">Balance</span>
+          <span class="bank">Bank Melli</span>
+        </div>
+        <div class="delta-row">
+          <span class="delta loss">−236 T</span>
+          <span>·</span>
+          <bdi class="fa merchant" lang="fa" dir="rtl">اسنپ</bdi>
+        </div>
+        <div class="balance-foot">
+          <span>New balance <strong>1,526 T</strong></span>
+          <span class="hint">Tap to open</span>
+        </div>
+      </article>
+
+      <article class="notif">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· 3m</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <div class="msg-row">
+          <span class="avatar">S</span>
+          <div class="msg-copy">
+            <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+            <p class="msg-text">I'm outside the office with the papers. Come down when you can.</p>
+            <div class="msg-foot"><span class="hint">Tap to open</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="notif">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· 57m</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <div class="msg-row">
+          <span class="avatar">D</span>
+          <div class="msg-copy">
+            <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+            <p class="msg-text">Did you renew the car insurance? Call me when you're free.</p>
+            <div class="msg-foot"><span class="hint">Tap to open</span></div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 3. SHADE — EXPANDED ============ -->
+<section class="screen" id="notif-shade-expanded">
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <div class="shade">
+    <div class="grabber"></div>
+    <div class="shade-head">
+      <div>
+        <div class="shade-title">Notifications</div>
+        <div class="shade-date">Tuesday, December 2</div>
+      </div>
+      <button class="clear-btn">Clear all</button>
+    </div>
+
+    <div class="notif-list">
+      <article class="notif notif-code notif-expanded">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· now</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-up"/></svg></span>
+        </div>
+        <div class="code-top">
+          <span class="label">Latest code</span>
+          <span class="bank">Bank Melli</span>
+        </div>
+        <div class="code-row">
+          <div>
+            <div class="code-value">9570313</div>
+            <div class="code-meta">
+              <bdi class="fa" lang="fa" dir="rtl">اسنپ</bdi>
+              <span>·</span>
+              <span>236 T</span>
+              <span class="bank">· Tap anywhere to copy</span>
+            </div>
+          </div>
+          <span class="copy-tile"><svg><use href="#i-copy"/></svg></span>
+        </div>
+      </article>
+
+      <article class="notif notif-expanded">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· 1m</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-up"/></svg></span>
+        </div>
+        <div class="balance-top">
+          <span class="label">Balance</span>
+          <span class="bank">Bank Melli</span>
+        </div>
+        <div class="delta-row">
+          <span class="delta loss">−236 T</span>
+          <span>·</span>
+          <bdi class="fa merchant" lang="fa" dir="rtl">اسنپ</bdi>
+        </div>
+        <div class="balance-foot">
+          <span>New balance <strong>1,526 T</strong></span>
+          <span class="hint">Tap to open</span>
+        </div>
+      </article>
+
+      <article class="notif notif-expanded">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· 3m</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-up"/></svg></span>
+        </div>
+        <div class="msg-row">
+          <span class="avatar">S</span>
+          <div class="msg-copy">
+            <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+            <p class="msg-text">I'm outside the office with the papers. Come down when you can.</p>
+            <div class="msg-foot"><span class="hint">Tap to open <svg><use href="#i-chevron-right"/></svg></span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="notif">
+        <div class="notif-head">
+          <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+          <span class="app-name">Quill</span>
+          <span>· 57m</span>
+          <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+        </div>
+        <div class="msg-row">
+          <span class="avatar">D</span>
+          <div class="msg-copy">
+            <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+            <p class="msg-text">Did you renew the car insurance? Call me when you're free.</p>
+            <div class="msg-foot"><span class="hint">Tap to open</span></div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 4. HEADS-UP ============ -->
+<section class="screen heads-up-screen" id="notif-heads-up">
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <div class="heads-up-wrap">
+    <article class="heads-up">
+      <div class="notif-head">
+        <span class="app-icon"><svg><use href="#i-ku"/></svg></span>
+        <span class="app-name">Quill</span>
+        <span>· now</span>
+        <span class="notif-chevron"><svg><use href="#i-chevron-down"/></svg></span>
+      </div>
+      <div class="code-top">
+        <span class="label">Latest code</span>
+        <span class="bank">Bank Melli</span>
+      </div>
+      <div class="code-value">9570313</div>
+      <div class="heads-up-meta">
+        <div class="code-meta">
+          <bdi class="fa" lang="fa" dir="rtl">اسنپ</bdi>
+          <span>·</span>
+          <span>236 T</span>
+          <span class="bank">· Tap to copy</span>
+        </div>
+        <span class="copy-tile"><svg><use href="#i-copy"/></svg></span>
+      </div>
+    </article>
+  </div>
+
+  <div class="lock">
+    <div class="lock-clock">19:09</div>
+    <div class="lock-date">Tuesday, December 2</div>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+</body>
+</html>
