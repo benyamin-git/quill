@@ -62,7 +62,7 @@ class SmsIngestorTest {
         assertEquals(0, balances.count())
         assertEquals(0, messages.count())
         assertEquals(1, notifier.codes.size)
-        assertEquals(0, notifier.balances.size)
+        assertEquals(0, notifier.balances.size + notifier.messages.size)
         assertEquals(1, revisions)
     }
 
@@ -99,11 +99,11 @@ class SmsIngestorTest {
         assertEquals(IngestResult.IGNORED, result)
         assertEquals(0, senders.items.size)
         assertEquals(0, messages.count())
-        assertEquals(0, notifier.codes.size + notifier.balances.size)
+        assertEquals(0, notifier.codes.size + notifier.balances.size + notifier.messages.size)
     }
 
     @Test
-    fun `stores a saved contact message without notifying`() = runBlocking {
+    fun `stores a saved contact message and notifies`() = runBlocking {
         ingestor = SmsIngestor(
             senders, balances, messages, codes, charges,
             FakeContacts(mapOf("0912" to "Ada")), notifier,
@@ -113,6 +113,7 @@ class SmsIngestorTest {
 
         assertEquals(IngestResult.CONTACT, result)
         assertEquals("Ada", messages.items.single().name)
+        assertEquals(listOf("Ada" to "see you soon"), notifier.messages)
         assertEquals(0, notifier.codes.size + notifier.balances.size)
     }
 
@@ -140,13 +141,19 @@ class SmsIngestorTest {
     @Test
     fun `backfill stores rows without notifying`() = runBlocking {
         addBankSender()
+        ingestor = SmsIngestor(
+            senders, balances, messages, codes, charges,
+            FakeContacts(mapOf("0912" to "Ada")), notifier,
+        ) { revisions++ }
 
         ingestor.ingest("9830", otp, now, notify = false)
         ingestor.ingest("9830", confirmation, now + 60_000, notify = false)
+        ingestor.ingest("0912", "see you soon", now + 120_000, notify = false)
 
         assertEquals(1, balances.count())
         assertEquals(1, charges.items.size)
-        assertEquals(0, notifier.codes.size + notifier.balances.size)
+        assertEquals(1, messages.count())
+        assertEquals(0, notifier.codes.size + notifier.balances.size + notifier.messages.size)
     }
 
     @Test

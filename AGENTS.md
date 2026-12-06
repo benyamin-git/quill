@@ -133,7 +133,7 @@ It runs unit tests and lint, packages the signed APK, verifies `versionName`,
 2. The sender is looked up in the registry (normalized address).
 3. A known bank sender → `BankTemplate` and the parsers → persist the code or
    balance → notify.
-4. A saved contact → persist the message; no notification.
+4. A saved contact → persist the message → notify unless this is a backfill.
 5. Anything else → ignore; nothing is stored.
 6. First launch with SMS access → `Backfiller` reads the inbox **oldest
    first** through the same ingestor, so retention keeps the newest rows, then
@@ -193,20 +193,36 @@ disabled in the manifest.
 
 ## Notifications
 
-- Channels: `codes` and `balance`, both high importance. The balance channel id
-  is `balance_v2`; Android cannot raise the importance of an existing channel,
-  and the old `balance` channel is deleted on startup.
-- Fixed ids: `CODES = 1001`, `BALANCE = 1002`. A new notification replaces the
-  previous one of the same type.
+- Channels: `codes`, `balance`, and `messages`, all high importance. The
+  balance channel id is `balance_v2`; Android cannot raise the importance of an
+  existing channel, and the old `balance` channel is deleted on startup.
+- Cards are custom `RemoteViews` through `DecoratedCustomViewStyle`, with
+  compact and expanded layouts in `res/layout/notification_*.xml`. Keep the
+  compact content inside 48 dp; the system clips anything taller. Latin text
+  uses JetBrains Mono and Persian text uses Vazirmatn.
+- Fixed ids: `CODES = 1001`, `BALANCE = 1002`; messages use
+  `messageNotificationId(address)`, so a newer text replaces that contact's
+  card. Each card's title and text mirror its visible content for the
+  accessibility tree and for Android 16's group preview.
+- All cards share `GROUP_QUILL` with `GROUP_ALERT_CHILDREN`. Android 16
+  force-groups every app's notifications; the group header and collapsed
+  preview stay system chrome, and the custom cards appear when the group is
+  expanded. Do not add per-type group keys or a group summary; the system
+  overrides them and the summary is not rendered in the group header.
 - Code: title `Code <code>`, text `<merchant> · <amount> T · Tap to copy` (bank
-  label when no merchant). Tapping it broadcasts to `CopyReceiver`, which
-  writes the clipboard with `EXTRA_IS_SENSITIVE`, cancels the notification, and
-  vibrates. If the clipboard write is refused, it opens `MainActivity` with the
-  code.
-- Balance: title `−236 T · اسنپ`, text `Balance 1,526 T`; tapping opens the app.
-- Both types check their DataStore switch and `canNotify()` (notifications
-  enabled and `POST_NOTIFICATIONS` granted) before posting. Contact messages do
-  not notify.
+  label when no merchant). The card shows the code, merchant · amount, and a
+  copy tile. Tapping it broadcasts to `CopyReceiver`, which writes the
+  clipboard with `EXTRA_IS_SENSITIVE`, cancels the notification, and vibrates.
+  If the clipboard write is refused, it opens `MainActivity` with the code.
+- Balance: title `−236 T · اسنپ`, text `Balance 1,526 T`; the card shows the
+  signed delta in loss/profit colour, merchant, new balance, and a tap hint.
+  Tapping opens the app.
+- Message: title is the contact name and the text is the message body; the card
+  shows an avatar, name, time, and the full body. It is private on the lock
+  screen and tapping opens the app. Messages ingested by a backfill pass
+  (`notify = false`) do not notify.
+- Every type checks its DataStore switch and `canNotify()` (notifications
+  enabled and `POST_NOTIFICATIONS` granted) before posting.
 
 ## UI and guide gate
 

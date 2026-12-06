@@ -118,6 +118,7 @@ fun QuillApp(
                     status = ui.status,
                     codeNotifications = ui.codeNotifications,
                     balanceNotifications = ui.balanceNotifications,
+                    messageNotifications = ui.messageNotifications,
                     balanceCount = ui.balanceCount,
                     messageCount = ui.messageCount,
                     onBack = { nav.popBackStack() },
@@ -125,6 +126,7 @@ fun QuillApp(
                     onRemoveSender = viewModel::removeSender,
                     onToggleCodes = viewModel::setCodeNotifications,
                     onToggleBalance = viewModel::setBalanceNotifications,
+                    onToggleMessages = viewModel::setMessageNotifications,
                     onOpenGuide = { nav.navigate("guide") },
                     onClearHistory = { confirmClear = true },
                 )

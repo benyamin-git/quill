@@ -155,6 +155,7 @@ class FakeContacts(private val names: Map<String, String> = emptyMap()) :
 class FakeNotifier : com.benyamin.quill.notify.Notifier {
     val codes = mutableListOf<LatestCode>()
     val balances = mutableListOf<BalanceEvent>()
+    val messages = mutableListOf<Pair<String, String>>()
 
     override suspend fun code(code: LatestCode) {
         codes += code
@@ -162,5 +163,9 @@ class FakeNotifier : com.benyamin.quill.notify.Notifier {
 
     override suspend fun balance(event: BalanceEvent) {
         balances += event
+    }
+
+    override suspend fun message(address: String, name: String, body: String, occurredAt: Long) {
+        messages += name to body
     }
 }

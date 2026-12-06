@@ -14,6 +14,7 @@ class SettingsStore(private val context: Context) {
     private object Keys {
         val CODE_NOTIFICATIONS = booleanPreferencesKey("code_notifications")
         val BALANCE_NOTIFICATIONS = booleanPreferencesKey("balance_notifications")
+        val MESSAGE_NOTIFICATIONS = booleanPreferencesKey("message_notifications")
         // v2 forces one inbox rescan for installs that ran the buggy v1
         // contacts backfill and left the code card on an old OTP.
         val SMS_BACKFILL_DONE = booleanPreferencesKey("sms_backfill_done_v2")
@@ -26,12 +27,19 @@ class SettingsStore(private val context: Context) {
     val balanceNotifications: Flow<Boolean> = context.settingsDataStore.data
         .map { it[Keys.BALANCE_NOTIFICATIONS] ?: true }
 
+    val messageNotifications: Flow<Boolean> = context.settingsDataStore.data
+        .map { it[Keys.MESSAGE_NOTIFICATIONS] ?: true }
+
     suspend fun setCodeNotifications(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.CODE_NOTIFICATIONS] = enabled }
     }
 
     suspend fun setBalanceNotifications(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.BALANCE_NOTIFICATIONS] = enabled }
+    }
+
+    suspend fun setMessageNotifications(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.MESSAGE_NOTIFICATIONS] = enabled }
     }
 
     suspend fun smsBackfillDone(): Boolean =

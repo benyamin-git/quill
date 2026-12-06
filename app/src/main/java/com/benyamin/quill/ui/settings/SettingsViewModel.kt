@@ -27,6 +27,7 @@ data class SettingsUiState(
     ),
     val codeNotifications: Boolean = true,
     val balanceNotifications: Boolean = true,
+    val messageNotifications: Boolean = true,
     val balanceCount: Int = 0,
     val messageCount: Int = 0,
 )
@@ -53,6 +54,11 @@ class SettingsViewModel(
                 _state.update { it.copy(balanceNotifications = enabled) }
             }
         }
+        viewModelScope.launch {
+            settings.messageNotifications.collect { enabled ->
+                _state.update { it.copy(messageNotifications = enabled) }
+            }
+        }
     }
 
     fun refreshStatus() {
@@ -76,6 +82,10 @@ class SettingsViewModel(
 
     fun setBalanceNotifications(enabled: Boolean) {
         viewModelScope.launch { settings.setBalanceNotifications(enabled) }
+    }
+
+    fun setMessageNotifications(enabled: Boolean) {
+        viewModelScope.launch { settings.setMessageNotifications(enabled) }
     }
 
     fun clearHistory() {

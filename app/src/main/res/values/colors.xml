@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#000000</color>
+
+    <color name="quill_surface_2">#101012</color>
+    <color name="quill_surface_3">#17171A</color>
+    <color name="quill_line">#232328</color>
+    <color name="quill_line_soft">#16161A</color>
+    <color name="quill_text">#E8E6EA</color>
+    <color name="quill_text_2">#A8A3AD</color>
+    <color name="quill_text_body">#C8C4CC</color>
+    <color name="quill_primary">#7DAEEC</color>
+    <color name="quill_primary_line">#24384F</color>
+    <color name="quill_primary_surface">#0A1019</color>
+    <color name="quill_loss">#FFB4AB</color>
+    <color name="quill_profit">#6DD58C</color>
 </resources>

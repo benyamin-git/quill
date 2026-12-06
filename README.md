@@ -59,9 +59,10 @@ uninstalling, which deletes stored history and settings. Keep
   within 15 minutes, the merchant from the OTP is shown on the balance row. If
   no OTP matches, the bank name is shown.
 - **Saved-contact messages** — messages from contacts in the phone's address
-  book appear newest first with relative dates and a three-line clamp. Three
-  cards are shown initially; the chevron adds five per tap, and every expanded
-  state has a **Show less** control that collapses back to three.
+  book appear newest first with relative dates and a three-line clamp, and post
+  a card with the contact's avatar, name, time, and text. Three cards are shown
+  initially; the chevron adds five per tap, and every expanded state has a
+  **Show less** control that collapses back to three.
 - **First-run import** — with SMS access granted, Quill imports the existing
   inbox through the same parser, oldest first, so the retention caps keep the
   newest data.
@@ -78,7 +79,7 @@ uninstalling, which deletes stored history and settings. Keep
 | --- | --- |
 | `RECEIVE_SMS`, `READ_SMS` | Read bank messages as they arrive, and import the existing inbox on first run. |
 | `READ_CONTACTS` | Show names for messages from saved contacts. Contact data stays on the phone. |
-| `POST_NOTIFICATIONS` | Post code and balance notifications. Each type has its own switch. |
+| `POST_NOTIFICATIONS` | Post code, balance, and message notifications. Each type has its own switch. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Keep the SMS receiver responsive when the phone is idle. The guide opens the system dialog; skipping it does not block the app. |
 | `VIBRATE` | Haptic feedback when a code is copied. |
 
@@ -145,12 +146,15 @@ publishes the APK plus its `.sha256` on a `v*` tag.
 - The built-in template covers Bank Melli only. Other banks need a manually
   added sender and use the generic parsers.
 - Quill is read-only. It does not send SMS, cannot be the default messenger,
-  and does not handle MMS or RCS. Contact messages do not produce
-  notifications; the system messenger already does that.
+  and does not handle MMS or RCS. Contact messages notify alongside the system
+  messenger's own notification.
 - Messages from unknown senders and bank promotions are discarded, not stored.
   Contact messages require `READ_CONTACTS` and a saved contact.
 - The app targets Android 16 (API 36) and newer. The UI is English-only and
   laid out for phones; there is no tablet or foldable layout.
+- Android 16 groups every app's notifications under one app header. Quill's
+  cards appear when the group is expanded; the collapsed group shows the
+  system's short text preview.
 - One balance card is shown per bank. Account numbers are ignored.
 - There is no search, contact threads, export, widget, or quick-settings tile.
 - There is no Play Store build; releases are sideloaded APKs.

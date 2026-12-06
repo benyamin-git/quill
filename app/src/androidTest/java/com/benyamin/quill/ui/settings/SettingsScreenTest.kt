@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,6 +40,7 @@ class SettingsScreenTest {
         onOpenGuide: () -> Unit = {},
         onClearHistory: () -> Unit = {},
         onToggleCodes: (Boolean) -> Unit = {},
+        onToggleMessages: (Boolean) -> Unit = {},
         onRemoveSender: (Long) -> Unit = {},
     ) {
         compose.setContent {
@@ -48,6 +50,7 @@ class SettingsScreenTest {
                     status = PermissionStatus(true, true, true, true),
                     codeNotifications = true,
                     balanceNotifications = true,
+                    messageNotifications = true,
                     balanceCount = 200,
                     messageCount = 100,
                     onBack = onBack,
@@ -55,6 +58,7 @@ class SettingsScreenTest {
                     onRemoveSender = onRemoveSender,
                     onToggleCodes = onToggleCodes,
                     onToggleBalance = {},
+                    onToggleMessages = onToggleMessages,
                     onOpenGuide = onOpenGuide,
                     onClearHistory = onClearHistory,
                 )
@@ -76,15 +80,17 @@ class SettingsScreenTest {
         compose.onNodeWithText("BANK SENDERS").assertIsDisplayed()
         compose.onNodeWithText("BankMelli").assertIsDisplayed()
         compose.onNodeWithText("9830").assertIsDisplayed()
-        compose.onNodeWithText("200 balances · 100 messages stored").assertIsDisplayed()
-        compose.onNodeWithText("All four granted").assertIsDisplayed()
+        compose.onNodeWithText("All four granted").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("200 balances · 100 messages stored")
+            .performScrollTo()
+            .assertIsDisplayed()
         compose.onNodeWithText("Quill ${BuildConfig.VERSION_NAME}").assertIsDisplayed()
         compose.onNodeWithText("No internet permission · Nothing leaves this phone")
             .assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithContentDescription("Permission guide").performClick()
-        compose.onNodeWithContentDescription("Clear history").performClick()
+        compose.onNodeWithContentDescription("Permission guide").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Clear history").performScrollTo().performClick()
         assertTrue(backed)
         assertTrue(guide)
         assertTrue(cleared)
@@ -93,13 +99,21 @@ class SettingsScreenTest {
     @Test
     fun togglesAndRemovalCallBack() {
         var codes: Boolean? = null
+        var messages: Boolean? = null
         var removed: Long? = null
-        content(onToggleCodes = { codes = it }, onRemoveSender = { removed = it })
+        content(
+            onToggleCodes = { codes = it },
+            onToggleMessages = { messages = it },
+            onRemoveSender = { removed = it },
+        )
 
         compose.onNodeWithContentDescription("Code notifications").assertIsOn()
         compose.onNodeWithContentDescription("Code notifications").performClick()
+        compose.onNodeWithContentDescription("Message notifications").assertIsOn()
+        compose.onNodeWithContentDescription("Message notifications").performClick()
         compose.onNodeWithContentDescription("Remove Bank Melli 9830").performClick()
         assertEquals(false, codes)
+        assertEquals(false, messages)
         assertEquals(2L, removed)
     }
 

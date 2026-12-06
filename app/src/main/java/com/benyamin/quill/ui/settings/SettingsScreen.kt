@@ -63,6 +63,7 @@ fun SettingsScreen(
     status: PermissionStatus,
     codeNotifications: Boolean,
     balanceNotifications: Boolean,
+    messageNotifications: Boolean,
     balanceCount: Int,
     messageCount: Int,
     onBack: () -> Unit,
@@ -70,6 +71,7 @@ fun SettingsScreen(
     onRemoveSender: (Long) -> Unit,
     onToggleCodes: (Boolean) -> Unit,
     onToggleBalance: (Boolean) -> Unit,
+    onToggleMessages: (Boolean) -> Unit,
     onOpenGuide: () -> Unit,
     onClearHistory: () -> Unit,
 ) {
@@ -129,6 +131,14 @@ fun SettingsScreen(
                     description = "Balance notifications",
                     checked = balanceNotifications,
                     onCheckedChange = onToggleBalance,
+                )
+                HorizontalDivider(color = QuillColors.LineSoft)
+                SwitchRow(
+                    title = "Messages",
+                    subtitle = "Saved contacts only",
+                    description = "Message notifications",
+                    checked = messageNotifications,
+                    onCheckedChange = onToggleMessages,
                 )
             }
 

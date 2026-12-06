@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Quill</string>
+
+    <string name="notification_latest_code">Latest code</string>
+    <string name="notification_tap_to_copy">Tap to copy</string>
+    <string name="notification_tap_anywhere_copy">Tap anywhere to copy</string>
+    <string name="notification_balance">Balance</string>
+    <string name="notification_new_balance">New balance</string>
+    <string name="notification_tap_to_open">Tap to open</string>
+    <string name="notification_separator">·</string>
+    <string name="notification_copy">Copy code</string>
 </resources>
