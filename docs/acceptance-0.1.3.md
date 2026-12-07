@@ -20,10 +20,13 @@ are the custom cards; the collapsed preview stays system chrome.
 - `./gradlew :app:testDebugUnitTest` passes, including the notification id
   tests.
 - `./gradlew :app:lintDebug` passes.
-- Emulator (Android 16 / API 36): compact code, balance, and message cards
-  rendered in the OLED palette, and the expanded code and message cards
-  rendered with the expected type and spacing. The message card was private
-  and the group showed Ada and Dad as separate children.
+- Emulator (Android 16 / API 36): compact cards use 20dp side padding and 4dp
+  vertical padding for code/balance (6dp for messages); expanded cards use
+  20dp sides and 16dp vertical. The balance and message compact cards fill but
+  do not overflow Android's 48dp group-child slot, and the expanded code,
+  balance, and message cards render with the expected type and spacing. The
+  message card was private and the group showed Ada and Dad as separate
+  children.
 - The code tap path was exercised through `CopyReceiver`; the fallback keeps
   the code in `MainActivity` if the clipboard write is refused.
 - `./gradlew :app:packageReleaseApk -PquillVersion=0.1.3` produced
@@ -33,9 +36,7 @@ are the custom cards; the collapsed preview stays system chrome.
 
 ## Still outstanding
 
-- Capture the expanded balance card; the emulator hit System UI ANRs before
-  that screenshot. Its layout mirrors the code and message expanded cards.
 - Check heads-up and lock-screen rendering on a physical S25 FE, and confirm
   the private message body hides when sensitive content is off.
-- Install the draft APK over v0.1.2 on the S25 FE and confirm data is kept and
-  a real Bank Melli SMS still parses.
+- Install the refreshed draft APK over v0.1.2 on the S25 FE and confirm data is
+  kept and a real Bank Melli SMS still parses.
