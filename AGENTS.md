@@ -198,8 +198,11 @@ disabled in the manifest.
   balance channel id is `balance_v2`; Android cannot raise the importance of an
   existing channel, and the old `balance` channel is deleted on startup.
 - Cards are custom `RemoteViews` through `DecoratedCustomViewStyle`, with
-  compact and expanded layouts in `res/layout/notification_*.xml`. Keep the
-  compact content inside 48 dp; the system clips anything taller. Latin text
+  compact and expanded layouts in `res/layout/notification_*.xml`. Keep every
+  compact card that is not the group's top child inside 48 dp; the system clips
+  anything taller. The top child gets more room, so the compact code card can
+  run to about 53 dp. Cards use 20 dp side padding, 4 dp compact vertical
+  padding (6 dp for messages), and 16 dp expanded vertical padding. Latin text
   uses JetBrains Mono and Persian text uses Vazirmatn.
 - Fixed ids: `CODES = 1001`, `BALANCE = 1002`; messages use
   `messageNotificationId(address)`, so a newer text replaces that contact's
