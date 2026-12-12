@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quill — glass home mockup</title>
+<style>
+  @font-face {
+    font-family: "Vazirmatn";
+    src: url("assets/Vazirmatn-wght.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: block;
+  }
+
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("assets/JetBrainsMono-Variable.ttf") format("truetype");
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: block;
+  }
+
+  :root {
+    /* existing Quill tokens */
+    --bg: #000000;
+    --surface-1: #0a0a0b;
+    --surface-3: #17171a;
+    --line: #232328;
+    --line-soft: #16161a;
+    --text: #e8e6ea;
+    --text-2: #a8a3ad;
+    --text-body: #c8c4cc;
+    --outline: #6f6a74;
+    --primary: #7daeec;
+    --on-primary: #00284a;
+    --primary-surface: #0a1019;
+    --loss: #ffb4ab;
+    --gesture: #3a3a42;
+    --r-card: 12px;
+    --r-btn: 8px;
+    --r-chip: 6px;
+    --pad: 16px;
+
+    /* glass tokens — OLED column, neutral tints only */
+    --glass-panel: rgba(6, 6, 6, .14);
+    --glass-panel-sub: rgba(0, 0, 0, .10);
+    --glass-tile: rgba(23, 23, 26, .55);
+    --glass-sheen: rgba(255, 255, 255, .03);
+    --glass-edge: rgba(255, 255, 255, .07);
+    --glass-lift: 0 14px 36px rgba(0, 0, 0, .22);
+    --glass-blur: 9px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: #050505;
+    color: var(--text);
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    padding: 32px;
+  }
+
+  .fa { font-family: "Vazirmatn", sans-serif; font-size: 1.08em; font-weight: 500; }
+
+  .screen {
+    position: relative;
+    width: 411px;
+    height: 891px;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid #26262b;
+    border-radius: 20px;
+    isolation: isolate;
+  }
+
+  .screen > * { position: relative; z-index: 1; }
+
+  /* ---------- quiet field ---------- */
+
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(85% 62% at 50% 46%,
+        rgba(125, 174, 236, .14) 0%,
+        rgba(125, 174, 236, .05) 52%,
+        rgba(125, 174, 236, 0) 78%),
+      var(--bg);
+  }
+
+  .backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(130% 95% at 50% 46%,
+      transparent 55%, rgba(0, 0, 0, .45) 100%);
+  }
+
+  /* ---------- system chrome ---------- */
+
+  .statusbar {
+    height: 28px;
+    flex: 0 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--pad);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .status-icons svg { display: block; opacity: .82; }
+
+  .gesture-bar {
+    flex: 0 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .gesture-bar span {
+    width: 108px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--gesture);
+  }
+
+  /* ---------- app chrome ---------- */
+
+  .app-head {
+    height: 48px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--pad);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--primary);
+    color: var(--on-primary);
+    display: grid;
+    place-items: center;
+  }
+  .brand-mark svg { width: 18px; height: 18px; }
+
+  .icon-btn {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .icon-btn::after { content: ""; position: absolute; inset: -4px; }
+  .icon-btn svg { width: 20px; height: 20px; }
+
+  .icon-btn.tile {
+    width: 48px;
+    height: 48px;
+    border: 0;
+    background: transparent;
+  }
+  .icon-btn.tile > span {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--glass-tile);
+  }
+
+  .label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    color: var(--text-2);
+  }
+
+  /* ---------- scroll body ---------- */
+
+  .main-scroll {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .main-scroll::-webkit-scrollbar { display: none; }
+
+  .main-inner {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 6px var(--pad) 16px;
+  }
+
+  /* ---------- glass ---------- */
+
+  .glass-panel {
+    position: relative;
+    background-color: var(--glass-panel);
+    background-image: linear-gradient(160deg, var(--glass-sheen), rgba(255, 255, 255, 0) 46%);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(115%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(115%);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-lift);
+    overflow: hidden;
+  }
+
+  .glass-sub {
+    background-color: var(--glass-panel-sub);
+    background-image: linear-gradient(160deg, var(--glass-sheen), rgba(255, 255, 255, 0) 52%);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    /* one blur tier: sub-cards are tint only */
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-panel { background-color: var(--surface-1); box-shadow: none; }
+    .glass-sub { background-color: var(--surface-1); }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-panel,
+    .glass-sub {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+    .glass-panel { background-color: var(--surface-1); }
+    .glass-sub { background-color: var(--surface-1); }
+  }
+
+  /* ---------- balance ---------- */
+
+  .balance-card {
+    padding: var(--pad);
+  }
+
+  .balance-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .bank { font-size: 12px; color: var(--text-2); }
+
+  .balance-amount {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.02em;
+  }
+  .balance-amount .unit {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--primary);
+  }
+  .balance-amount.empty {
+    color: var(--text-2);
+    font-weight: 400;
+  }
+
+  .balance-meta {
+    margin-top: 8px;
+    padding-inline-end: 48px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .history-btn {
+    position: absolute;
+    inset-block-end: 12px;
+    inset-inline-end: 12px;
+  }
+
+  /* ---------- message list ---------- */
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 24px 0 8px;
+  }
+
+  .count {
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-chip);
+    background: var(--glass-tile);
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .msg-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .msg-clip.has-more {
+    -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+  }
+
+  .expand-btn {
+    width: 48px;
+    height: 48px;
+    margin: 4px auto 0;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .expand-btn svg { width: 20px; height: 20px; }
+
+  .msg {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .avatar {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--glass-tile);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .msg-body { flex: 1; min-width: 0; }
+
+  .msg-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .msg-name { font-size: 14px; font-weight: 600; }
+  .msg-time { flex: 0 0 auto; font-size: 12px; color: var(--text-2); }
+
+  .msg-text {
+    margin: 4px 0 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--text-body);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .empty-note {
+    padding: 16px 0;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ---------- bottom stack / code ---------- */
+
+  .bottom-stack {
+    flex: 0 0 auto;
+    padding: 8px var(--pad) 0;
+  }
+
+  .code-card {
+    width: 100%;
+    display: block;
+    padding: var(--pad);
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .code-top, .code-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .code-top .meta, .code-foot .meta { font-size: 12px; color: var(--text-2); }
+
+  .code-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 12px 0 8px;
+  }
+
+  .code {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: .06em;
+    color: var(--primary);
+  }
+  .code.empty { color: var(--text-2); font-weight: 400; }
+
+  .copy-tile {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--glass-tile);
+    color: var(--text-2);
+  }
+  .copy-tile svg { width: 17px; height: 17px; }
+  .copy-tile.muted { color: var(--outline); }
+
+  .code-foot .ma { color: var(--text-2); }
+  .code-foot bdi { margin-inline-end: 0; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-ku" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M14.29 22.0Q11.80 19.55 9.93 17.86Q8.06 16.16 6.65 14.96Q5.23 13.76 4.09 12.85Q5.14 11.87 6.69 10.22Q8.24 8.56 10.07 6.45Q11.89 4.34 13.74 2.0L14.17 2.22Q12.51 5.58 11.19 8.06Q9.86 10.55 8.75 12.58Q9.61 14.01 11.07 16.26Q12.53 18.51 14.67 21.65ZM17.41 21.81Q17.18 18.28 16.98 15.69Q16.77 13.10 16.58 11.20Q16.38 9.29 16.16 7.83Q15.93 6.37 15.64 5.11Q15.36 3.84 14.97 2.50Q15.56 2.61 16.16 2.68Q16.75 2.75 17.37 2.75Q18.00 2.75 18.63 2.68Q19.26 2.61 19.90 2.50Q19.58 3.64 19.33 4.89Q19.08 6.15 18.87 7.70Q18.67 9.25 18.51 11.25Q18.35 13.26 18.22 15.85Q18.10 18.44 18.00 21.81Z"/>
+    </symbol>
+
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/>
+      <path d="M3 3v5h5"/>
+      <path d="M12 7v5l3 2"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="9" width="12" height="12" rx="2"/>
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+    </symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 15 6-6 6 6"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ============ 1. HOME — POPULATED ============ -->
+<section class="screen" id="glass-home" aria-label="Quill home with glass surfaces">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="main-scroll">
+    <div class="main-inner">
+      <article class="balance-card glass-panel">
+        <div class="balance-top">
+          <span class="label">BALANCE</span>
+          <span class="bank">Bank Melli</span>
+        </div>
+        <div class="balance-amount">1,526<span class="unit">T</span></div>
+        <div class="balance-meta">Updated 19:07</div>
+        <button class="icon-btn tile history-btn" aria-label="Balance history">
+          <span><svg><use href="#i-history"/></svg></span>
+        </button>
+      </article>
+
+      <div class="section-head">
+        <span class="label">MESSAGES</span>
+        <span class="count">12</span>
+      </div>
+
+      <div class="msg-clip has-more">
+        <div class="msg-list">
+          <article class="msg glass-sub">
+            <div class="avatar">S</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+              <p class="msg-text">I'm outside the office with the papers. Come down when you can, the lobby is crowded.</p>
+            </div>
+          </article>
+          <article class="msg glass-sub">
+            <div class="avatar">D</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+              <p class="msg-text">Did you renew the car insurance? Call me when you're free.</p>
+            </div>
+          </article>
+          <article class="msg glass-sub">
+            <div class="avatar">M</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Mina</span><span class="msg-time">Yesterday</span></div>
+              <p class="msg-text">Send me the address of the shoe store. I'll meet you there at six, and bring the blue bag.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <button class="expand-btn" aria-label="Show more messages"><svg><use href="#i-chevron-down"/></svg></button>
+    </div>
+  </div>
+
+  <div class="bottom-stack">
+    <button class="code-card glass-panel" aria-label="Copy bank code 9570313">
+      <div class="code-top">
+        <span class="label">LATEST CODE</span>
+        <span class="meta">2 min ago</span>
+      </div>
+      <div class="code-row">
+        <span class="code">9570313</span>
+        <span class="copy-tile"><svg><use href="#i-copy"/></svg></span>
+      </div>
+      <div class="code-foot">
+        <span class="meta"><bdi class="fa" dir="rtl">اسنپ</bdi> · 236 T</span>
+        <span class="meta">Tap to copy</span>
+      </div>
+    </button>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 2. HOME — EXPANDED ============ -->
+<section class="screen" id="glass-home-expanded" aria-label="Quill home with messages expanded">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="main-scroll">
+    <div class="main-inner">
+      <article class="balance-card glass-panel">
+        <div class="balance-top">
+          <span class="label">BALANCE</span>
+          <span class="bank">Bank Melli</span>
+        </div>
+        <div class="balance-amount">1,526<span class="unit">T</span></div>
+        <div class="balance-meta">Updated 19:07</div>
+        <button class="icon-btn tile history-btn" aria-label="Balance history">
+          <span><svg><use href="#i-history"/></svg></span>
+        </button>
+      </article>
+
+      <div class="section-head">
+        <span class="label">MESSAGES</span>
+        <span class="count">12</span>
+      </div>
+
+      <div class="msg-clip">
+        <div class="msg-list">
+          <article class="msg glass-sub">
+            <div class="avatar">S</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+              <p class="msg-text">I'm outside the office with the papers. Come down when you can, the lobby is crowded.</p>
+            </div>
+          </article>
+          <article class="msg glass-sub">
+            <div class="avatar">D</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+              <p class="msg-text">Did you renew the car insurance? Call me when you're free.</p>
+            </div>
+          </article>
+          <article class="msg glass-sub">
+            <div class="avatar">M</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Mina</span><span class="msg-time">Yesterday</span></div>
+              <p class="msg-text">Send me the address of the shoe store. I'll meet you there at six, and bring the blue bag.</p>
+            </div>
+          </article>
+          <article class="msg glass-sub">
+            <div class="avatar">R</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Reza</span><span class="msg-time">17:40</span></div>
+              <p class="msg-text">The mechanic says the part arrives tomorrow. I'll drop the car off at nine and take the bus back.</p>
+            </div>
+          </article>
+          <article class="msg glass-sub">
+            <div class="avatar">N</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Nazanin</span><span class="msg-time">16:15</span></div>
+              <p class="msg-text">Can you send me the photos from the trip? The ones by the water came out really well.</p>
+            </div>
+          </article>
+          <article class="msg glass-sub">
+            <div class="avatar">H</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Hossein</span><span class="msg-time">15:02</span></div>
+              <p class="msg-text">I left the keys under the third flowerpot. Water the plants if you get there before me.</p>
+            </div>
+          </article>
+          <article class="msg glass-sub">
+            <div class="avatar">L</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Leila</span><span class="msg-time">Yesterday</span></div>
+              <p class="msg-text">Dinner at eight works for us. I'll bring the dessert — the one you liked last time.</p>
+            </div>
+          </article>
+          <article class="msg glass-sub">
+            <div class="avatar">A</div>
+            <div class="msg-body">
+              <div class="msg-top"><span class="msg-name">Arash</span><span class="msg-time">Monday</span></div>
+              <p class="msg-text">The invoice is paid. They said the order ships Friday, so it should arrive early next week.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <button class="expand-btn" aria-label="Show fewer messages"><svg><use href="#i-chevron-up"/></svg></button>
+    </div>
+  </div>
+
+  <div class="bottom-stack">
+    <button class="code-card glass-panel" aria-label="Copy bank code 9570313">
+      <div class="code-top">
+        <span class="label">LATEST CODE</span>
+        <span class="meta">2 min ago</span>
+      </div>
+      <div class="code-row">
+        <span class="code">9570313</span>
+        <span class="copy-tile"><svg><use href="#i-copy"/></svg></span>
+      </div>
+      <div class="code-foot">
+        <span class="meta"><bdi class="fa" dir="rtl">اسنپ</bdi> · 236 T</span>
+        <span class="meta">Tap to copy</span>
+      </div>
+    </button>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 3. HOME — EMPTY ============ -->
+<section class="screen" id="glass-home-empty" aria-label="Quill home empty state with glass surfaces">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true">
+        <rect x="0" y="8" width="3" height="4" rx="1"/>
+        <rect x="4" y="5.5" width="3" height="6.5" rx="1"/>
+        <rect x="8" y="3" width="3" height="9" rx="1"/>
+        <rect x="12" y="0" width="3" height="12" rx="1"/>
+      </svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M1.5 4.2a9 9 0 0 1 11 0"/>
+        <path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/>
+        <path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/>
+      </svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/>
+        <rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/>
+        <path d="M18 4v3" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <button class="icon-btn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="main-scroll">
+    <div class="main-inner">
+      <article class="balance-card glass-panel">
+        <div class="balance-top">
+          <span class="label">BALANCE</span>
+        </div>
+        <div class="balance-amount empty">—</div>
+        <div class="balance-meta">No balance message yet</div>
+      </article>
+
+      <div class="section-head">
+        <span class="label">MESSAGES</span>
+        <span class="count">0</span>
+      </div>
+
+      <p class="empty-note">No messages yet</p>
+    </div>
+  </div>
+
+  <div class="bottom-stack">
+    <button class="code-card glass-panel" aria-label="No code yet" disabled>
+      <div class="code-top">
+        <span class="label">LATEST CODE</span>
+      </div>
+      <div class="code-row">
+        <span class="code empty">—</span>
+        <span class="copy-tile muted"><svg><use href="#i-copy"/></svg></span>
+      </div>
+      <div class="code-foot">
+        <span class="meta">No code yet</span>
+      </div>
+    </button>
+  </div>
+
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+</body>
+</html>

@@ -127,6 +127,19 @@ It runs unit tests and lint, packages the signed APK, verifies `versionName`,
 `.sha256`, uploads the artifact, and on a tag creates a draft GitHub release
 for review; publishing stays manual.
 
+## Design
+
+- Direction: Focused — OLED only, blue accent, house fonts
+- Palette: skill `design` — blue only
+- Themes: OLED only, always dark
+- Type: JetBrains Mono (Latin) + Vazirmatn (Persian)
+- Font setting: none
+- Numerals: Latin digits
+- Density: house compact
+- Approved: 2026-12-12
+- Glass: on — balance and pinned code panels; message feed tint-only; backdrop is a quiet field (near-black OLED, one cool pool, vignette); recipe `glass`; approved 2026-12-12
+- Departures: Ban 2 (glass surfaces) — approved; Ban 7 single lift per glass surface; the code card is neutral glass, so the home drops its `primary-surface` accent panel and the code digits carry the accent
+
 ## Architecture and data flow
 
 1. `SMS_RECEIVED` → `SmsReceiver` (`goAsync()`) → `SmsIngestor` on the app
