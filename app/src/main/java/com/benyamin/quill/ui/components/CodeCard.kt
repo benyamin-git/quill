@@ -38,12 +38,14 @@ import com.benyamin.quill.ui.format.formatT
 import com.benyamin.quill.ui.main.CodeUi
 import com.benyamin.quill.ui.theme.PersianFamily
 import com.benyamin.quill.ui.theme.QuillColors
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 
 @Composable
 fun CodeCard(
     code: CodeUi?,
     now: Long,
+    hazeState: HazeState,
     onCopyCode: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -55,100 +57,102 @@ fun CodeCard(
             copied = false
         }
     }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(CardShape)
-            .background(QuillColors.PrimarySurface)
-            .border(1.dp, QuillColors.PrimaryLine, CardShape)
-            .clickable(
-                enabled = code != null,
-                role = Role.Button,
-                onClick = {
-                    if (code != null) {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onCopyCode(code.code)
-                        copied = true
-                    }
-                },
-            )
-            .semantics {
-                if (code != null) contentDescription = "Copy bank code ${code.code}"
-            }
-            .padding(16.dp),
+    GlassPanel(
+        hazeState = hazeState,
+        modifier = modifier.fillMaxWidth(),
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("LATEST CODE", style = LabelStyle)
-            if (code != null) {
-                Text(codeAge(now, code.occurredAt), fontSize = 12.sp, color = QuillColors.Text2)
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                code?.code ?: "—",
-                fontSize = 32.sp,
-                lineHeight = 32.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.92.sp,
-                color = if (code == null) QuillColors.Text2 else QuillColors.Primary,
-            )
-            Box(
-                Modifier
-                    .size(36.dp)
-                    .clip(ButtonShape)
-                    .background(QuillColors.Surface3)
-                    .border(1.dp, QuillColors.Line, ButtonShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_copy),
-                    contentDescription = null,
-                    modifier = Modifier.size(17.dp),
-                    tint = if (code == null) QuillColors.Outline else QuillColors.Text2,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    enabled = code != null,
+                    role = Role.Button,
+                    onClick = {
+                        if (code != null) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onCopyCode(code.code)
+                            copied = true
+                        }
+                    },
                 )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (code == null) {
-                Text("No code yet", fontSize = 12.sp, color = QuillColors.Text2)
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    code.merchant?.let {
-                        Text(
-                            it,
-                            fontFamily = PersianFamily,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = QuillColors.Text2,
-                        )
-                    }
-                    code.amountRial?.let {
-                        Text(
-                            (if (code.merchant == null) "" else " · ") + formatT(it),
-                            fontSize = 12.sp,
-                            color = QuillColors.Text2,
-                        )
-                    }
+                .semantics {
+                    if (code != null) contentDescription = "Copy bank code ${code.code}"
                 }
+                .padding(16.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("LATEST CODE", style = LabelStyle)
+                if (code != null) {
+                    Text(codeAge(now, code.occurredAt), fontSize = 12.sp, color = QuillColors.Text2)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    if (copied) "Copied" else "Tap to copy",
-                    fontSize = 12.sp,
-                    color = QuillColors.Text2,
+                    code?.code ?: "—",
+                    fontSize = 32.sp,
+                    lineHeight = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.92.sp,
+                    color = if (code == null) QuillColors.Text2 else QuillColors.Primary,
                 )
+                Box(
+                    Modifier
+                        .size(36.dp)
+                        .clip(ButtonShape)
+                        .background(QuillColors.GlassTile)
+                        .border(1.dp, QuillColors.Line, ButtonShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_copy),
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp),
+                        tint = if (code == null) QuillColors.Outline else QuillColors.Text2,
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (code == null) {
+                    Text("No code yet", fontSize = 12.sp, color = QuillColors.Text2)
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        code.merchant?.let {
+                            Text(
+                                it,
+                                fontFamily = PersianFamily,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = QuillColors.Text2,
+                            )
+                        }
+                        code.amountRial?.let {
+                            Text(
+                                (if (code.merchant == null) "" else " · ") + formatT(it),
+                                fontSize = 12.sp,
+                                color = QuillColors.Text2,
+                            )
+                        }
+                    }
+                    Text(
+                        if (copied) "Copied" else "Tap to copy",
+                        fontSize = 12.sp,
+                        color = QuillColors.Text2,
+                    )
+                }
             }
         }
     }

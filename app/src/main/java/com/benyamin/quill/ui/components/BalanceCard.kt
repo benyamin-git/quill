@@ -34,21 +34,20 @@ import com.benyamin.quill.ui.format.formatT
 import com.benyamin.quill.ui.format.updatedLabel
 import com.benyamin.quill.ui.main.BalanceUi
 import com.benyamin.quill.ui.theme.QuillColors
+import dev.chrisbanes.haze.HazeState
 import java.time.ZoneId
 
 @Composable
 fun BalanceCard(
     balance: BalanceUi?,
     now: Long,
+    hazeState: HazeState,
     onHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(CardShape)
-            .background(QuillColors.Surface1)
-            .border(1.dp, QuillColors.Line, CardShape),
+    GlassPanel(
+        hazeState = hazeState,
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(
             Modifier
@@ -118,7 +117,7 @@ fun BalanceCard(
                     Modifier
                         .size(40.dp)
                         .clip(ButtonShape)
-                        .background(QuillColors.Surface3)
+                        .background(QuillColors.GlassTile)
                         .border(1.dp, QuillColors.Line, ButtonShape),
                     contentAlignment = Alignment.Center,
                 ) {

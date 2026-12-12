@@ -32,7 +32,7 @@ fun MessageCard(message: MessageUi, now: Long, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(QuillColors.Surface1)
+            .background(QuillColors.GlassPanelSub)
             .border(1.dp, QuillColors.Line, CardShape)
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -41,7 +41,7 @@ fun MessageCard(message: MessageUi, now: Long, modifier: Modifier = Modifier) {
             Modifier
                 .size(36.dp)
                 .clip(ButtonShape)
-                .background(QuillColors.Surface3)
+                .background(QuillColors.GlassTile)
                 .border(1.dp, QuillColors.Line, ButtonShape),
             contentAlignment = Alignment.Center,
         ) {

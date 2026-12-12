@@ -1,6 +1,7 @@
 package com.benyamin.quill.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 object QuillColors {
     val Background = Color(0xFF000000)
@@ -23,4 +24,15 @@ object QuillColors {
     val Profit = Color(0xFF6DD58C)
     val Loss = Color(0xFFFFB4AB)
     val Warning = Color(0xFFFFDF9E)
+
+    // Glass — approved quiet-field recipe for the OLED home.
+    val GlassPanel = Color(0x24060606)
+    val GlassPanelSub = Color(0x1A000000)
+    val GlassTile = Color(0x8C17171A)
+    val GlassSheen = Color(0x08FFFFFF)
+    val GlassEdge = Color(0x12FFFFFF)
+    val GlassShadow = Color(0x38000000)
+    val GlassPool = Color(0x247DAEEC)
+    val GlassScrim = Color(0x73000000)
+    val GlassLift = 14.dp
 }
