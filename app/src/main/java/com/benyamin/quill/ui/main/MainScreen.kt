@@ -43,8 +43,11 @@ import com.benyamin.quill.ui.components.BalanceCard
 import com.benyamin.quill.ui.components.BrandMark
 import com.benyamin.quill.ui.components.CodeCard
 import com.benyamin.quill.ui.components.MessageCard
+import com.benyamin.quill.ui.components.QuietField
 import com.benyamin.quill.ui.components.SectionHead
 import com.benyamin.quill.ui.theme.QuillColors
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 
 @Composable
@@ -58,121 +61,143 @@ fun MainScreen(
 ) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
+    val hazeState = rememberHazeState()
     var visible by rememberSaveable { mutableIntStateOf(3) }
     val total = state.messages.size
     val cap = minOf(total, 100)
     val expanded = visible > 3
-    Column(
+    Box(
         modifier
             .fillMaxSize()
-            .background(QuillColors.Background)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            .background(QuillColors.Background),
     ) {
-        Header(onSettings)
+        QuietField(
+            Modifier
+                .fillMaxSize()
+                .hazeSource(hazeState),
+        )
         Column(
             Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(scroll),
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding(),
         ) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Spacer(Modifier.height(6.dp))
-                if (state.balances.isEmpty()) {
-                    BalanceCard(balance = null, now = now, onHistory = {})
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        state.balances.forEach { balance ->
-                            BalanceCard(
-                                balance = balance,
-                                now = now,
-                                onHistory = { onHistory(balance.bankId) },
-                            )
+            Header(onSettings)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(scroll),
+            ) {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Spacer(Modifier.height(6.dp))
+                    if (state.balances.isEmpty()) {
+                        BalanceCard(
+                            balance = null,
+                            now = now,
+                            hazeState = hazeState,
+                            onHistory = {},
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            state.balances.forEach { balance ->
+                                BalanceCard(
+                                    balance = balance,
+                                    now = now,
+                                    hazeState = hazeState,
+                                    onHistory = { onHistory(balance.bankId) },
+                                )
+                            }
                         }
                     }
-                }
-                SectionHead("MESSAGES", state.messageCount)
-                if (state.messages.isEmpty()) {
-                    Text(
-                        "No messages yet",
-                        fontSize = 14.sp,
-                        color = QuillColors.Text2,
-                        modifier = Modifier.padding(vertical = 16.dp),
-                    )
-                } else {
-                    val fading = visible == 3 && total > 3
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (fading) {
-                                    Modifier
-                                        .graphicsLayer {
-                                            compositingStrategy = CompositingStrategy.Offscreen
-                                        }
-                                        .drawWithContent {
-                                            drawContent()
-                                            drawRect(
-                                                brush = Brush.verticalGradient(
-                                                    0.8f to Color.Black,
-                                                    1f to Color.Transparent,
-                                                ),
-                                                blendMode = BlendMode.DstIn,
-                                            )
-                                        }
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        state.messages.take(visible).forEach { message ->
-                            MessageCard(message, now)
-                        }
-                    }
-                    if (total > 3) {
-                        Spacer(Modifier.height(4.dp))
-                        Box(
+                    SectionHead("MESSAGES", state.messageCount)
+                    if (state.messages.isEmpty()) {
+                        Text(
+                            "No messages yet",
+                            fontSize = 14.sp,
+                            color = QuillColors.Text2,
+                            modifier = Modifier.padding(vertical = 16.dp),
+                        )
+                    } else {
+                        val fading = visible == 3 && total > 3
+                        Column(
                             Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .size(48.dp)
-                                .clickable(role = Role.Button) {
-                                    if (expanded) {
-                                        visible = 3
-                                        scope.launch { scroll.animateScrollTo(0) }
+                                .fillMaxWidth()
+                                .then(
+                                    if (fading) {
+                                        Modifier
+                                            .graphicsLayer {
+                                                compositingStrategy = CompositingStrategy.Offscreen
+                                            }
+                                            .drawWithContent {
+                                                drawContent()
+                                                drawRect(
+                                                    brush = Brush.verticalGradient(
+                                                        0.8f to Color.Black,
+                                                        1f to Color.Transparent,
+                                                    ),
+                                                    blendMode = BlendMode.DstIn,
+                                                )
+                                            }
                                     } else {
-                                        visible = minOf(visible + 5, cap)
-                                    }
-                                }
-                                .semantics {
-                                    contentDescription = if (expanded) {
-                                        "Show fewer messages"
-                                    } else {
-                                        "Show more messages"
-                                    }
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    if (expanded) {
-                                        R.drawable.ic_chevron_up
-                                    } else {
-                                        R.drawable.ic_chevron_down
+                                        Modifier
                                     },
                                 ),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = QuillColors.Text2,
-                            )
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            state.messages.take(visible).forEach { message ->
+                                MessageCard(message, now)
+                            }
+                        }
+                        if (total > 3) {
+                            Spacer(Modifier.height(4.dp))
+                            Box(
+                                Modifier
+                                    .align(Alignment.CenterHorizontally)
+                                    .size(48.dp)
+                                    .clickable(role = Role.Button) {
+                                        if (expanded) {
+                                            visible = 3
+                                            scope.launch { scroll.animateScrollTo(0) }
+                                        } else {
+                                            visible = minOf(visible + 5, cap)
+                                        }
+                                    }
+                                    .semantics {
+                                        contentDescription = if (expanded) {
+                                            "Show fewer messages"
+                                        } else {
+                                            "Show more messages"
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        if (expanded) {
+                                            R.drawable.ic_chevron_up
+                                        } else {
+                                            R.drawable.ic_chevron_down
+                                        },
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = QuillColors.Text2,
+                                )
+                            }
                         }
                     }
+                    Spacer(Modifier.height(16.dp))
                 }
-                Spacer(Modifier.height(16.dp))
             }
-        }
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            CodeCard(state.code, now, onCopyCode)
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                CodeCard(
+                    code = state.code,
+                    now = now,
+                    hazeState = hazeState,
+                    onCopyCode = onCopyCode,
+                )
+            }
         }
     }
 }

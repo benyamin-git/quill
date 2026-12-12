@@ -35,7 +35,7 @@ fun SectionHead(label: String, count: Int, modifier: Modifier = Modifier) {
             color = QuillColors.Text2,
             modifier = Modifier
                 .clip(ChipShape)
-                .background(QuillColors.Surface3)
+                .background(QuillColors.GlassTile)
                 .border(1.dp, QuillColors.Line, ChipShape)
                 .padding(horizontal = 8.dp, vertical = 2.dp),
         )
