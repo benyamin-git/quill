@@ -14,20 +14,20 @@ becomes the default messenger, never sends SMS, and does not request the
 
 | Platform | Download |
 | --- | --- |
-| Android 16+ | [Quill-v0.1.2.apk](https://github.com/benyamin-git/quill/releases/download/v0.1.2/Quill-v0.1.2.apk) · [SHA-256](https://github.com/benyamin-git/quill/releases/download/v0.1.2/Quill-v0.1.2.apk.sha256) |
+| Android 16+ | [Quill-v0.2.0.apk](https://github.com/benyamin-git/quill/releases/download/v0.2.0/Quill-v0.2.0.apk) · [SHA-256](https://github.com/benyamin-git/quill/releases/download/v0.2.0/Quill-v0.2.0.apk.sha256) |
 
 Quill is sideload-only; there is no Play Store or F-Droid build. All releases
 are on the [releases page](https://github.com/benyamin-git/quill/releases).
 
 ## Screenshots
 
-Captured on Android in the dark theme with sample data.
+Rendered from the approved mockups at phone size with sample data.
 
 ### Android phone
 
 | Main | Balance history | Setup |
 | --- | --- | --- |
-| <img src="docs/mockups/shots/01-main-collapsed.png" width="260" alt="Quill main screen: Bank Melli balance card, three contact-message cards, and the latest code card with a copy tile"> | <img src="docs/mockups/shots/03-balance-history.png" width="260" alt="Quill balance history sheet: day groups with totals, deltas, and after-balance rows over a dimmed main screen"> | <img src="docs/mockups/shots/04-setup.png" width="260" alt="Quill setup guide: four permission rows with Allow buttons and a Continue anyway action"> |
+| <img src="docs/mockups/shots/glass-01-home.png" width="260" alt="Quill home screen: glass balance card over a quiet pool of light, three contact-message cards, and the pinned latest-code glass card with a copy tile"> | <img src="docs/mockups/shots/03-balance-history.png" width="260" alt="Quill balance history sheet: day groups with totals, deltas, and after-balance rows over a dimmed main screen"> | <img src="docs/mockups/shots/04-setup.png" width="260" alt="Quill setup guide: four permission rows with Allow buttons and a Continue anyway action"> |
 
 ## Install
 
@@ -125,10 +125,10 @@ The signed release build reads `keystore.properties` and
 is not configured.
 
 ```bash
-./gradlew :app:packageReleaseApk -PquillVersion=0.1.2
+./gradlew :app:packageReleaseApk -PquillVersion=0.2.0
 ```
 
-The APK is copied to `dist/Quill-v0.1.2.apk`. The release workflow uses the
+The APK is copied to `dist/Quill-v0.2.0.apk`. The release workflow uses the
 `QUILL_KEYSTORE_BASE64`, `QUILL_STORE_PASSWORD`, `QUILL_KEY_ALIAS`, and
 `QUILL_KEY_PASSWORD` secrets, verifies the APK with `apksigner` and `aapt`, and
 creates a draft release with the APK plus its `.sha256` on a `v*` tag.
@@ -140,6 +140,8 @@ creates a draft release with the APK plus its `.sha256` on a `v*` tag.
 - [Implementation plan](docs/superpowers/plans/2026-12-02-quill.md) — the
   task-by-task build.
 - [UI mockups](docs/mockups/mockups.html) — the approved screens and tokens.
+- [Glass home mockups](docs/mockups/glass.html) — the approved quiet-field
+  home, glass recipe, and empty and expanded states.
 
 ## Known limitations
 

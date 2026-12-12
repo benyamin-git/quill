@@ -47,6 +47,7 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-too
 ```
 
 - JDK 17, AGP 9.4.1, Kotlin 2.4.21, Gradle 9.6.0, Compose BOM 2026.09.00.
+- Haze 2.2.0 (`haze` + `haze-blur`) renders the home glass.
 - `compileSdk 37.2`, `targetSdk 36`, `minSdk 36`.
 - Build-tools 36.0.0 provides `apksigner`, `aapt`, and `zipalign`.
 - Emulator AVD: `kumiho-api36` (API 36, Android 16).
@@ -261,6 +262,10 @@ disabled in the manifest.
   guide unless bypassed. The guide opened from Settings has a back arrow.
 - `QuillTheme` locks layout direction to LTR. Persian user data uses Vazirmatn
   13 sp, isolated from surrounding text; all other UI uses JetBrains Mono.
+- Glass is one tier: `QuietField` is the only `hazeSource`, and `GlassPanel` is
+  the only blurred surface (balance and pinned code). Message cards, the count
+  chip, avatars, and tiles are tint-only; never nest glass in glass or blur a
+  scrolling list.
 
 ## Gotchas
 
