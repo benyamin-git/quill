@@ -1,0 +1,1778 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quill — messenger mockup</title>
+<style>
+  @font-face {
+    font-family: "Vazirmatn";
+    src: url("assets/Vazirmatn-wght.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: block;
+  }
+
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("assets/JetBrainsMono-Variable.ttf") format("truetype");
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: block;
+  }
+
+  :root {
+    /* existing Quill tokens */
+    --bg: #000000;
+    --surface-1: #0a0a0b;
+    --surface-3: #17171a;
+    --surface-4: #121214;
+    --line: #232328;
+    --line-soft: #16161a;
+    --text: #e8e6ea;
+    --text-2: #a8a3ad;
+    --text-body: #c8c4cc;
+    --outline: #6f6a74;
+    --primary: #7daeec;
+    --on-primary: #00284a;
+    --primary-surface: #0a1019;
+    --primary-line: #25384f;
+    --loss: #ffb4ab;
+    --profit: #6dd58c;
+    --warning: #ffdf9e;
+    --gesture: #3a3a42;
+    --r-card: 12px;
+    --r-btn: 8px;
+    --r-chip: 6px;
+    --r-sheet: 16px;
+    --pad: 16px;
+    --nav-h: 56px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: #050505;
+    color: var(--text);
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    padding: 32px;
+  }
+
+  .fa {
+    font-family: "Vazirmatn", sans-serif;
+    font-size: 1.08em;
+    font-weight: 500;
+    line-height: 1.65;
+  }
+
+  .screen {
+    position: relative;
+    width: 411px;
+    height: 891px;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid #26262b;
+    border-radius: 20px;
+    isolation: isolate;
+  }
+
+  .statusbar {
+    height: 28px;
+    flex: 0 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--pad);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .status-icons svg { display: block; opacity: .82; }
+
+  /* ---------- top bar ---------- */
+
+  .topbar {
+    height: 48px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-inline: 8px;
+  }
+
+  .topbar h1 {
+    flex: 1;
+    margin: 0;
+    padding-inline-start: 8px;
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: var(--text);
+  }
+
+  .icon-btn {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+  }
+
+  .icon-btn svg { display: block; }
+
+  .icon-btn.on { color: var(--primary); }
+
+  /* ---------- filter chips ---------- */
+
+  .filters {
+    display: flex;
+    gap: 8px;
+    padding: 8px var(--pad) 12px;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+
+  .chip {
+    height: 36px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-chip);
+    background: transparent;
+    color: var(--text-2);
+    font: 500 12px/16px "JetBrains Mono", monospace;
+    white-space: nowrap;
+  }
+
+  .chip .n { color: inherit; opacity: .62; }
+
+  .chip.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+    font-weight: 600;
+  }
+
+  .chip.active .n { opacity: .74; }
+
+  .helper {
+    padding: 0 var(--pad) 8px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+    flex: 0 0 auto;
+  }
+
+  /* ---------- thread list ---------- */
+
+  .threads {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .thread {
+    width: 100%;
+    display: flex;
+    gap: 12px;
+    padding: 12px var(--pad);
+    min-height: 64px;
+    align-items: flex-start;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+    text-align: start;
+    color: inherit;
+    font: inherit;
+  }
+
+  .avatar {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--surface-3);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+
+  .avatar.small { flex-basis: 28px; width: 28px; height: 28px; font-size: 12px; }
+
+  .thread-main { flex: 1; min-width: 0; }
+
+  .thread-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .name {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .time {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+  }
+
+  .time svg { opacity: .8; }
+
+  .thread-bottom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .snippet {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .badge {
+    flex: 0 0 auto;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 600;
+  }
+
+  .dot {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--primary);
+  }
+
+  .thread.unread .name { color: var(--text); font-weight: 700; }
+  .thread.unread .snippet { color: var(--text-body); }
+
+  .unknown-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px var(--pad);
+    min-height: 104px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .unknown-head {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .unknown-actions {
+    display: flex;
+    gap: 8px;
+    padding-inline-start: 48px;
+  }
+
+  .mini {
+    height: 32px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-chip);
+    background: transparent;
+    color: var(--text-body);
+    font: 500 12px/16px "JetBrains Mono", monospace;
+  }
+
+  .mini.danger { color: var(--loss); }
+
+  /* ---------- empty ---------- */
+
+  .empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 32px 56px;
+    text-align: center;
+  }
+
+  .empty .glyph {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--surface-1);
+    color: var(--text-2);
+    margin-bottom: 8px;
+  }
+
+  .empty .label {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--text-2);
+  }
+
+  .empty .copy {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-body);
+    max-width: 30ch;
+  }
+
+  .text-action {
+    margin-top: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    font: 600 14px/20px "JetBrains Mono", monospace;
+    padding: 12px;
+  }
+
+  /* ---------- search field ---------- */
+
+  .searchbar {
+    height: 48px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
+  .search-field {
+    flex: 1;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--surface-1);
+    color: var(--text-2);
+    font-size: 14px;
+  }
+
+  .search-field .query { color: var(--text); }
+
+  /* ---------- bottom nav ---------- */
+
+  .tabbar {
+    height: var(--nav-h);
+    flex: 0 0 var(--nav-h);
+    display: flex;
+    align-items: center;
+    padding-inline: 8px;
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+
+  .tab {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    padding: 0;
+  }
+
+  .tab-inner {
+    position: relative;
+    height: 32px;
+    padding-inline: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+  }
+
+  .tab.active .tab-inner {
+    background: var(--primary);
+    color: var(--on-primary);
+    font-weight: 600;
+  }
+
+  .tab .nav-dot {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+
+  .tab.active .nav-dot { display: none; }
+
+  .gesture-bar {
+    flex: 0 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gesture-bar span {
+    width: 108px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--gesture);
+  }
+
+  /* ---------- conversation ---------- */
+
+  .convo-head { gap: 4px; }
+
+  .convo-title {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+
+  .convo-title .who {
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .convo-title .kind {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+  }
+
+  .thread-scroll {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px var(--pad) 12px;
+    overflow: hidden;
+  }
+
+  .day {
+    align-self: center;
+    margin: 12px 0 4px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--text-2);
+  }
+
+  .bubble {
+    max-width: 82%;
+    padding: 8px 12px;
+    border-radius: var(--r-card);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text);
+  }
+
+  .bubble.in {
+    align-self: flex-start;
+    background: var(--surface-3);
+    border: 1px solid var(--line-soft);
+    border-start-start-radius: 4px;
+  }
+
+  .bubble.out {
+    align-self: flex-end;
+    background: var(--primary);
+    color: var(--on-primary);
+    border-end-end-radius: 4px;
+  }
+
+  .bubble .meta {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: end;
+  }
+
+  .bubble.in .meta { color: var(--text-2); }
+  .bubble.out .meta { color: var(--on-primary); }
+
+  .bubble.failed {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--loss);
+  }
+
+  .bubble.failed .meta { color: var(--loss); }
+
+  .otp-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .otp-code {
+    font-size: 32px;
+    line-height: 32px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    color: var(--primary);
+    margin: 6px 0 4px;
+  }
+
+  .otp-hint { font-size: 12px; line-height: 16px; color: var(--text-2); }
+
+  .copy-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .copy-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--primary-line);
+    border-radius: var(--r-chip);
+    background: transparent;
+    color: var(--primary);
+    font: 600 12px/16px "JetBrains Mono", monospace;
+  }
+
+  .composer {
+    flex: 0 0 64px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px var(--pad);
+    border-top: 1px solid var(--line);
+  }
+
+  .composer .field {
+    flex: 1;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    padding-inline: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--surface-1);
+    color: var(--text-2);
+    font-size: 14px;
+  }
+
+  .send {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--r-btn);
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  /* ---------- sheets, dialogs ---------- */
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: rgba(0, 0, 0, .58);
+  }
+
+  .sheet {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 5;
+    background: var(--surface-4);
+    border-top: 1px solid var(--line);
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    padding-block: 8px 24px;
+  }
+
+  .handle {
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 8px;
+    border-radius: 999px;
+    background: var(--gesture);
+  }
+
+  .sheet .sheet-label {
+    margin: 0;
+    padding: 8px var(--pad);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--text-2);
+  }
+
+  .sheet .preview {
+    padding: 0 var(--pad) 12px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-body);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sheet-row {
+    width: 100%;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-inline: var(--pad);
+    border: 0;
+    border-top: 1px solid var(--line-soft);
+    background: transparent;
+    color: var(--text);
+    font: 400 14px/20px "JetBrains Mono", monospace;
+    text-align: start;
+  }
+
+  .sheet-row svg { color: var(--text-2); }
+  .sheet-row.danger { color: var(--loss); }
+  .sheet-row.danger svg { color: var(--loss); }
+
+  .dialog-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, .62);
+  }
+
+  .dialog {
+    width: 100%;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sheet);
+    background: var(--surface-4);
+  }
+
+  .dialog h3 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .dialog p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-body);
+  }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .dbtn {
+    height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-btn);
+    background: transparent;
+    color: var(--text-2);
+    font: 600 14px/20px "JetBrains Mono", monospace;
+  }
+
+  .dbtn.danger { color: var(--loss); }
+
+  /* ---------- FAB ---------- */
+
+  .fab {
+    position: absolute;
+    inset-inline-end: var(--pad);
+    inset-block-end: calc(24px + var(--nav-h) + 16px);
+    z-index: 2;
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 16px;
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .fab svg { display: block; }
+
+  /* ---------- settings ---------- */
+
+  .settings-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    padding: 4px var(--pad) 16px;
+  }
+
+  .section-label {
+    margin: 20px 0 8px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--text-2);
+  }
+
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface-1);
+    overflow: hidden;
+  }
+
+  .srow {
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-inline: var(--pad);
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .srow:first-child { border-top: 0; }
+  .srow.tall { min-height: 64px; }
+
+  .srow .grow { flex: 1; min-width: 0; }
+
+  .srow .slabel {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text);
+  }
+
+  .srow .ssub {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+  }
+
+  .srow .svalue {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+  }
+
+  .srow.danger .slabel { color: var(--loss); }
+  .srow .chevron { color: var(--text-2); }
+
+  .switch {
+    position: relative;
+    width: 40px;
+    height: 24px;
+    flex: 0 0 40px;
+    border-radius: 999px;
+    background: var(--primary);
+  }
+
+  .switch::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 3px;
+    inset-inline-end: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--on-primary);
+  }
+
+  .switch.off {
+    background: var(--surface-3);
+    border: 1px solid var(--line);
+  }
+
+  .switch.off::after {
+    inset-inline-end: auto;
+    inset-inline-start: 3px;
+    background: var(--text-2);
+  }
+
+  .add-row {
+    margin-top: 8px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px dashed var(--line);
+    border-radius: var(--r-card);
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  .settings-foot {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+  }
+
+  /* ---------- new message ---------- */
+
+  .new-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    padding: 4px var(--pad) 16px;
+  }
+
+  .to-field {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--surface-1);
+    color: var(--text-2);
+    font-size: 14px;
+  }
+
+  .to-field .prefix { color: var(--text-2); }
+  .to-field .caret {
+    width: 1px;
+    height: 18px;
+    background: var(--primary);
+    margin-inline-start: -2px;
+  }
+
+  .contact-row {
+    width: 100%;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-inline: var(--pad);
+    border: 0;
+    border-top: 1px solid var(--line-soft);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+  }
+
+  .contact-row:first-child { border-top: 0; }
+
+  .contact-row .who {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text);
+  }
+
+  .contact-row .num {
+    display: block;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+  }
+
+  .foot-hint {
+    margin: 16px 0 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+    text-align: center;
+  }
+
+  /* ---------- icon alignment ---------- */
+
+  .ic { display: block; flex: 0 0 auto; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/>
+    </symbol>
+    <symbol id="i-message" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 5.5h16v11H9l-5 4z"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/>
+      <path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>
+    </symbol>
+    <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/>
+    </symbol>
+    <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 5 8 12l7 7"/>
+    </symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6.5 4.5h3l1.5 4-2 1.5a12 12 0 0 0 5 5l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 6.7a2 2 0 0 1 2-2.2Z"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>
+    </symbol>
+    <symbol id="i-forward" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13 6.5 19.5 12 13 17.5"/><path d="M19.5 12H9a4.5 4.5 0 0 0-4.5 4.5V19"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 7h15"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>
+    </symbol>
+    <symbol id="i-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9 5 7 7-7 7"/>
+    </symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 19V5"/><path d="m6.5 10.5 5.5-5.5 5.5 5.5"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M6 6l12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-bell-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 18h14"/><path d="M7 18V11a5 5 0 0 1 8-4"/><path d="M17 18v-5"/><path d="M4 4l16 16"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m5 12.5 4.5 4.5L19 7"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ============ 1. MESSAGES — ALL ============ -->
+<section class="screen" id="msgs-all" data-screen aria-label="Messages, all conversations">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar">
+    <h1>Messages</h1>
+    <button class="icon-btn" aria-label="Search messages"><svg class="ic" width="20" height="20"><use href="#i-search"/></svg></button>
+    <button class="icon-btn" aria-label="More options"><svg class="ic" width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="filters">
+    <button class="chip active">All <span class="n">7</span></button>
+    <button class="chip">Contacts <span class="n">6</span></button>
+    <button class="chip">Unknown <span class="n">3</span></button>
+    <button class="chip">Blocked <span class="n">2</span></button>
+  </div>
+
+  <div class="threads">
+    <button class="thread unread">
+      <span class="avatar">S</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Sara Nolan</span><span class="time">09:42</span></span>
+        <span class="thread-bottom"><span class="snippet">Perfect. I'll bring the charger.</span><span class="badge">2</span></span>
+      </span>
+    </button>
+
+    <button class="thread">
+      <span class="avatar">D</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Dad</span><span class="time">08:15</span></span>
+        <span class="thread-bottom"><span class="snippet">Call me when you're free.</span></span>
+      </span>
+    </button>
+
+    <button class="thread">
+      <span class="avatar fa">م</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name fa" lang="fa">مریم احمدی</span><span class="time"><svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-bell-off"/></svg>Yesterday</span></span>
+        <span class="thread-bottom"><span class="snippet fa" lang="fa">فردا ساعت ۶ می‌بینمت.</span></span>
+      </span>
+    </button>
+
+    <button class="thread unread">
+      <span class="avatar">S</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Snapp</span><span class="time">Yesterday</span></span>
+        <span class="thread-bottom"><span class="snippet">Your trip is complete. 236 T</span><span class="dot" aria-label="Unread"></span></span>
+      </span>
+    </button>
+
+    <button class="thread">
+      <span class="avatar">D</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Digikala</span><span class="time">Mon</span></span>
+        <span class="thread-bottom"><span class="snippet">Your order #48213 has shipped.</span></span>
+      </span>
+    </button>
+
+    <button class="thread">
+      <span class="avatar">B</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Bank Melli</span><span class="time">Sun</span></span>
+        <span class="thread-bottom"><span class="snippet">Purchase 236 T · Balance 1,526 T</span></span>
+      </span>
+    </button>
+
+    <button class="thread">
+      <span class="avatar">+</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">+98 912 345 6789</span><span class="time">Sun</span></span>
+        <span class="thread-bottom"><span class="snippet">Congratulations! You have won a prize.</span><span class="badge">1</span></span>
+      </span>
+    </button>
+  </div>
+
+  <button class="fab" aria-label="New message"><svg class="ic" width="24" height="24"><use href="#i-plus"/></svg></button>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab active"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-message"/></svg>Messages<span class="nav-dot"></span></span></button>
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 2. MESSAGES — UNKNOWN ============ -->
+<section class="screen" id="msgs-unknown" data-screen aria-label="Messages, unknown senders">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar">
+    <h1>Messages</h1>
+    <button class="icon-btn" aria-label="Search messages"><svg class="ic" width="20" height="20"><use href="#i-search"/></svg></button>
+    <button class="icon-btn" aria-label="More options"><svg class="ic" width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="filters">
+    <button class="chip">All <span class="n">7</span></button>
+    <button class="chip">Contacts <span class="n">6</span></button>
+    <button class="chip active">Unknown <span class="n">3</span></button>
+    <button class="chip">Blocked <span class="n">2</span></button>
+  </div>
+  <p class="helper">Messages from senders who are not in your contacts.</p>
+
+  <div class="threads">
+    <div class="unknown-row">
+      <div class="unknown-head">
+        <span class="avatar">?</span>
+        <span class="thread-main">
+          <span class="thread-top"><span class="name">+98 912 345 6789</span><span class="time">11:02</span></span>
+          <span class="thread-bottom"><span class="snippet">Congratulations! You have won a prize. Claim now.</span><span class="badge">1</span></span>
+        </span>
+      </div>
+      <div class="unknown-actions">
+        <button class="mini"><svg class="ic" width="14" height="14"><use href="#i-block"/></svg>Block</button>
+        <button class="mini danger"><svg class="ic" width="14" height="14"><use href="#i-trash"/></svg>Delete</button>
+      </div>
+    </div>
+
+    <div class="unknown-row">
+      <div class="unknown-head">
+        <span class="avatar">?</span>
+        <span class="thread-main">
+          <span class="thread-top"><span class="name">+98 901 222 3344</span><span class="time">Yesterday</span></span>
+          <span class="thread-bottom"><span class="snippet">Your loan is approved. Open the link to claim.</span></span>
+        </span>
+      </div>
+      <div class="unknown-actions">
+        <button class="mini"><svg class="ic" width="14" height="14"><use href="#i-block"/></svg>Block</button>
+        <button class="mini danger"><svg class="ic" width="14" height="14"><use href="#i-trash"/></svg>Delete</button>
+      </div>
+    </div>
+
+    <div class="unknown-row">
+      <div class="unknown-head">
+        <span class="avatar">?</span>
+        <span class="thread-main">
+          <span class="thread-top"><span class="name">3000 1234</span><span class="time">Sun</span></span>
+          <span class="thread-bottom"><span class="snippet">Your subscription is expiring today.</span></span>
+        </span>
+      </div>
+      <div class="unknown-actions">
+        <button class="mini"><svg class="ic" width="14" height="14"><use href="#i-block"/></svg>Block</button>
+        <button class="mini danger"><svg class="ic" width="14" height="14"><use href="#i-trash"/></svg>Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="fab" aria-label="New message"><svg class="ic" width="24" height="24"><use href="#i-plus"/></svg></button>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab active"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 3. MESSAGES — BLOCKED ============ -->
+<section class="screen" id="msgs-blocked" data-screen aria-label="Messages, blocked senders">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar">
+    <h1>Messages</h1>
+    <button class="icon-btn" aria-label="Search messages"><svg class="ic" width="20" height="20"><use href="#i-search"/></svg></button>
+    <button class="icon-btn" aria-label="More options"><svg class="ic" width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="filters">
+    <button class="chip">All <span class="n">7</span></button>
+    <button class="chip">Contacts <span class="n">6</span></button>
+    <button class="chip">Unknown <span class="n">3</span></button>
+    <button class="chip active">Blocked <span class="n">2</span></button>
+  </div>
+  <p class="helper">Blocked senders never notify and stay out of All.</p>
+
+  <div class="threads">
+    <div class="unknown-row">
+      <div class="unknown-head">
+        <span class="avatar"><svg class="ic" width="18" height="18"><use href="#i-block"/></svg></span>
+        <span class="thread-main">
+          <span class="thread-top"><span class="name">+98 912 000 1111</span><span class="time">2 blocked</span></span>
+          <span class="thread-bottom"><span class="snippet">Last message: "Win a free trip today."</span></span>
+        </span>
+      </div>
+      <div class="unknown-actions">
+        <button class="mini">Unblock</button>
+      </div>
+    </div>
+
+    <div class="unknown-row">
+      <div class="unknown-head">
+        <span class="avatar"><svg class="ic" width="18" height="18"><use href="#i-block"/></svg></span>
+        <span class="thread-main">
+          <span class="thread-top"><span class="name">3000 555</span><span class="time">1 blocked</span></span>
+          <span class="thread-bottom"><span class="snippet">Last message: "Your balance is low."</span></span>
+        </span>
+      </div>
+      <div class="unknown-actions">
+        <button class="mini">Unblock</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab active"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 4. MESSAGES — EMPTY ============ -->
+<section class="screen" id="msgs-empty" data-screen aria-label="Messages, empty">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar">
+    <h1>Messages</h1>
+    <button class="icon-btn" aria-label="Search messages"><svg class="ic" width="20" height="20"><use href="#i-search"/></svg></button>
+    <button class="icon-btn" aria-label="More options"><svg class="ic" width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="filters">
+    <button class="chip active">All <span class="n">0</span></button>
+    <button class="chip">Contacts <span class="n">0</span></button>
+    <button class="chip">Unknown <span class="n">0</span></button>
+    <button class="chip">Blocked <span class="n">0</span></button>
+  </div>
+
+  <div class="empty">
+    <span class="glyph"><svg class="ic" width="22" height="22"><use href="#i-message"/></svg></span>
+    <span class="label">No messages</span>
+    <span class="copy">Messages you send and receive will appear here.</span>
+    <button class="text-action">Start a message</button>
+  </div>
+
+  <button class="fab" aria-label="New message"><svg class="ic" width="24" height="24"><use href="#i-plus"/></svg></button>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab active"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 5. MESSAGES — SEARCH, NO MATCH ============ -->
+<section class="screen" id="msgs-search" data-screen aria-label="Messages, search with no results">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <div class="searchbar">
+    <button class="icon-btn" aria-label="Close search"><svg class="ic" width="20" height="20"><use href="#i-back"/></svg></button>
+    <div class="search-field">
+      <svg class="ic" width="16" height="16"><use href="#i-search"/></svg>
+      <span class="query">digikala</span>
+      <span class="caret" style="width:1px;height:18px;background:var(--primary)"></span>
+      <span style="flex:1"></span>
+      <svg class="ic" width="16" height="16"><use href="#i-close"/></svg>
+    </div>
+  </div>
+
+  <div class="empty">
+    <span class="label">No results</span>
+    <span class="copy">Nothing matches «digikala». Try a name, number, or a word from the message.</span>
+    <button class="text-action">Clear search</button>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab active"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 6. CONVERSATION — NORMAL ============ -->
+<section class="screen" id="convo-main" data-screen aria-label="Conversation with Sara Nolan">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar convo-head">
+    <button class="icon-btn" aria-label="Back"><svg class="ic" width="20" height="20"><use href="#i-back"/></svg></button>
+    <span class="avatar small">S</span>
+    <div class="convo-title">
+      <div class="who">Sara Nolan</div>
+      <div class="kind">SMS</div>
+    </div>
+    <button class="icon-btn" aria-label="Call Sara"><svg class="ic" width="20" height="20"><use href="#i-phone"/></svg></button>
+    <button class="icon-btn" aria-label="Conversation options"><svg class="ic" width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="thread-scroll">
+    <div class="day">Yesterday</div>
+    <div class="bubble in">Dinner at 7?<span class="meta">20:12</span></div>
+    <div class="bubble out">Works for me.<span class="meta">20:14 · Sent</span></div>
+    <div class="bubble in">I'll book the table.<span class="meta">20:15</span></div>
+
+    <div class="day">Today</div>
+
+    <div class="bubble in">Are we still on for 7?<span class="meta">18:38</span></div>
+    <div class="bubble out">Yes. I'll be there.<span class="meta">18:40 · Sent</span></div>
+    <div class="bubble in">Perfect. I'll bring the charger.<span class="meta">18:41</span></div>
+    <div class="bubble out">See you soon.<span class="meta">18:42 · Sending</span></div>
+    <div class="bubble in">I'm by the window.<span class="meta">19:02</span></div>
+    <div class="bubble out">On my way.<span class="meta">19:03 · Sent</span></div>
+  </div>
+
+  <div class="composer">
+    <div class="field">Message</div>
+    <button class="send" aria-label="Send"><svg class="ic" width="20" height="20"><use href="#i-send"/></svg></button>
+  </div>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 7. CONVERSATION — OTP ============ -->
+<section class="screen" id="convo-otp" data-screen aria-label="Conversation with Digikala, verification code">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar convo-head">
+    <button class="icon-btn" aria-label="Back"><svg class="ic" width="20" height="20"><use href="#i-back"/></svg></button>
+    <span class="avatar small">D</span>
+    <div class="convo-title">
+      <div class="who">Digikala</div>
+      <div class="kind">SMS</div>
+    </div>
+    <button class="icon-btn" aria-label="Conversation options"><svg class="ic" width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="thread-scroll">
+    <div class="day">Wednesday</div>
+    <div class="bubble in">Your order #48213 is confirmed.<span class="meta">16:30</span></div>
+    <div class="bubble out">Great.<span class="meta">16:31 · Sent</span></div>
+
+    <div class="day">Today</div>
+
+    <div class="bubble in">Your order #48213 has shipped. Track it from your account.<span class="meta">10:12</span></div>
+
+    <div class="bubble in" style="max-width:88%">
+      <div class="otp-lines">
+        <span>Your Digikala verification code</span>
+        <span class="otp-code">482913</span>
+        <span class="otp-hint">Do not share this code with anyone.</span>
+      </div>
+      <div class="copy-line">
+        <button class="copy-action"><svg class="ic" width="14" height="14"><use href="#i-copy"/></svg>Copy code</button>
+      </div>
+      <span class="meta">10:14</span>
+    </div>
+
+    <div class="bubble out">Thanks, got it.<span class="meta">10:15 · Sent</span></div>
+  </div>
+
+  <div class="composer">
+    <div class="field">Message</div>
+    <button class="send" aria-label="Send"><svg class="ic" width="20" height="20"><use href="#i-send"/></svg></button>
+  </div>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 8. CONVERSATION — PERSIAN + FAILED ============ -->
+<section class="screen" id="convo-persian" data-screen aria-label="Conversation in Persian with a failed message">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar convo-head">
+    <button class="icon-btn" aria-label="Back"><svg class="ic" width="20" height="20"><use href="#i-back"/></svg></button>
+    <span class="avatar small fa">م</span>
+    <div class="convo-title">
+      <div class="who"><span class="fa" lang="fa" dir="rtl">مریم احمدی</span></div>
+      <div class="kind">SMS</div>
+    </div>
+    <button class="icon-btn" aria-label="Conversation options"><svg class="ic" width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="thread-scroll">
+    <div class="day">Yesterday</div>
+    <div class="bubble in fa" lang="fa" dir="rtl">سلام، حالت چطوره؟<span class="meta" dir="ltr">21:10</span></div>
+    <div class="bubble out fa" lang="fa" dir="rtl">خوبم، مرسی.</div>
+
+    <div class="day">Today</div>
+
+    <div class="bubble in fa" lang="fa" dir="rtl" style="max-width:88%">
+      سلام! فردا ساعت ۶ در کافه می‌بینمت. اگر دیر شدی، پیام بده تا منتظرت بمانم. راستی، کد پیگیری سفارش 482913 را برایم فرستادی؟
+      <span class="meta" dir="ltr">08:14</span>
+    </div>
+
+    <div class="bubble out fa" lang="fa" dir="rtl">حتماً، می‌بینمت.</div>
+
+    <div class="bubble out failed" style="max-width:88%">
+      <span class="fa" lang="fa" dir="rtl">کد را پیدا نکردم، بعداً می‌فرستم.</span>
+      <span class="meta">Not sent · Tap to retry</span>
+    </div>
+
+    <div class="bubble in fa" lang="fa" dir="rtl">باشه، عجله‌ای نیست.</div>
+  </div>
+
+  <div class="composer">
+    <div class="field">Message</div>
+    <button class="send" aria-label="Send"><svg class="ic" width="20" height="20"><use href="#i-send"/></svg></button>
+  </div>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 9. MESSAGE ACTIONS ============ -->
+<section class="screen" id="msg-actions" data-screen aria-label="Message action sheet">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar convo-head">
+    <button class="icon-btn" aria-label="Back"><svg class="ic" width="20" height="20"><use href="#i-back"/></svg></button>
+    <span class="avatar small">S</span>
+    <div class="convo-title">
+      <div class="who">Sara Nolan</div>
+      <div class="kind">SMS</div>
+    </div>
+    <button class="icon-btn" aria-label="Call Sara"><svg class="ic" width="20" height="20"><use href="#i-phone"/></svg></button>
+    <button class="icon-btn" aria-label="Conversation options"><svg class="ic" width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="thread-scroll">
+    <div class="day">Yesterday</div>
+    <div class="bubble in">Dinner at 7?<span class="meta">20:12</span></div>
+    <div class="bubble out">Works for me.<span class="meta">20:14 · Sent</span></div>
+    <div class="bubble in">I'll book the table.<span class="meta">20:15</span></div>
+
+    <div class="day">Today</div>
+    <div class="bubble in">Are we still on for 7?<span class="meta">18:38</span></div>
+    <div class="bubble out">Yes. I'll be there.<span class="meta">18:40 · Sent</span></div>
+    <div class="bubble in">Perfect. I'll bring the charger.<span class="meta">18:41</span></div>
+    <div class="bubble out">See you soon.<span class="meta">18:42 · Sent</span></div>
+  </div>
+
+  <div class="composer">
+    <div class="field">Message</div>
+    <button class="send" aria-label="Send"><svg class="ic" width="20" height="20"><use href="#i-send"/></svg></button>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-label="Message actions">
+    <div class="handle"></div>
+    <p class="sheet-label">Message</p>
+    <p class="preview">See you soon.</p>
+    <button class="sheet-row"><svg class="ic" width="20" height="20"><use href="#i-copy"/></svg>Copy text</button>
+    <button class="sheet-row"><svg class="ic" width="20" height="20"><use href="#i-forward"/></svg>Forward</button>
+    <button class="sheet-row danger"><svg class="ic" width="20" height="20"><use href="#i-trash"/></svg>Delete message</button>
+  </div>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 10. THREAD ACTIONS ============ -->
+<section class="screen" id="thread-actions" data-screen aria-label="Conversation action sheet">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar convo-head">
+    <button class="icon-btn" aria-label="Back"><svg class="ic" width="20" height="20"><use href="#i-back"/></svg></button>
+    <span class="avatar small">S</span>
+    <div class="convo-title">
+      <div class="who">Sara Nolan</div>
+      <div class="kind">SMS</div>
+    </div>
+    <button class="icon-btn" aria-label="Call Sara"><svg class="ic" width="20" height="20"><use href="#i-phone"/></svg></button>
+    <button class="icon-btn on" aria-label="Conversation options"><svg class="ic" width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="thread-scroll">
+    <div class="day">Yesterday</div>
+    <div class="bubble in">Dinner at 7?<span class="meta">20:12</span></div>
+    <div class="bubble out">Works for me.<span class="meta">20:14 · Sent</span></div>
+    <div class="bubble in">I'll book the table.<span class="meta">20:15</span></div>
+
+    <div class="day">Today</div>
+    <div class="bubble in">Are we still on for 7?<span class="meta">18:38</span></div>
+    <div class="bubble out">Yes. I'll be there.<span class="meta">18:40 · Sent</span></div>
+    <div class="bubble in">Perfect. I'll bring the charger.<span class="meta">18:41</span></div>
+  </div>
+
+  <div class="composer">
+    <div class="field">Message</div>
+    <button class="send" aria-label="Send"><svg class="ic" width="20" height="20"><use href="#i-send"/></svg></button>
+  </div>
+
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-label="Conversation actions">
+    <div class="handle"></div>
+    <p class="sheet-label">Sara Nolan</p>
+    <button class="sheet-row"><svg class="ic" width="20" height="20"><use href="#i-phone"/></svg>Call</button>
+    <button class="sheet-row danger"><svg class="ic" width="20" height="20"><use href="#i-block"/></svg>Block sender</button>
+    <button class="sheet-row danger"><svg class="ic" width="20" height="20"><use href="#i-trash"/></svg>Delete conversation</button>
+  </div>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 11. DELETE CONFIRMATION ============ -->
+<section class="screen" id="confirm-delete" data-screen aria-label="Delete conversation confirmation">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar convo-head">
+    <button class="icon-btn" aria-label="Back"><svg class="ic" width="20" height="20"><use href="#i-back"/></svg></button>
+    <span class="avatar small">S</span>
+    <div class="convo-title">
+      <div class="who">Sara Nolan</div>
+      <div class="kind">SMS</div>
+    </div>
+    <button class="icon-btn" aria-label="Call Sara"><svg class="ic" width="20" height="20"><use href="#i-phone"/></svg></button>
+    <button class="icon-btn" aria-label="Conversation options"><svg class="ic" width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="thread-scroll">
+    <div class="day">Yesterday</div>
+    <div class="bubble in">Dinner at 7?<span class="meta">20:12</span></div>
+    <div class="bubble out">Works for me.<span class="meta">20:14 · Sent</span></div>
+    <div class="bubble in">I'll book the table.<span class="meta">20:15</span></div>
+
+    <div class="day">Today</div>
+    <div class="bubble in">Are we still on for 7?<span class="meta">18:38</span></div>
+    <div class="bubble out">Yes. I'll be there.<span class="meta">18:40 · Sent</span></div>
+    <div class="bubble in">Perfect. I'll bring the charger.<span class="meta">18:41</span></div>
+  </div>
+
+  <div class="composer">
+    <div class="field">Message</div>
+    <button class="send" aria-label="Send"><svg class="ic" width="20" height="20"><use href="#i-send"/></svg></button>
+  </div>
+
+  <div class="dialog-wrap">
+    <div class="dialog" role="alertdialog" aria-label="Delete conversation">
+      <h3>Delete conversation?</h3>
+      <p>This removes every message in this conversation from this phone. Blocked senders stay blocked.</p>
+      <div class="dialog-actions">
+        <button class="dbtn">Cancel</button>
+        <button class="dbtn danger">Delete</button>
+      </div>
+    </div>
+  </div>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 12. NEW MESSAGE ============ -->
+<section class="screen" id="new-message" data-screen aria-label="New message">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar">
+    <button class="icon-btn" aria-label="Back"><svg class="ic" width="20" height="20"><use href="#i-back"/></svg></button>
+    <h1 style="padding-inline-start:4px">New message</h1>
+  </header>
+
+  <div class="new-scroll">
+    <div class="to-field">
+      <span class="prefix">To</span>
+      <span class="caret"></span>
+      <span>Name or number</span>
+    </div>
+
+    <p class="section-label">Contacts</p>
+    <div class="panel">
+      <button class="contact-row">
+        <span class="avatar">S</span>
+        <span class="who">Sara Nolan<span class="num">+98 912 111 2233</span></span>
+        <svg class="ic" width="18" height="18" style="color:var(--text-2)"><use href="#i-chevron"/></svg>
+      </button>
+      <button class="contact-row">
+        <span class="avatar">D</span>
+        <span class="who">Dad<span class="num">+98 912 444 5566</span></span>
+        <svg class="ic" width="18" height="18" style="color:var(--text-2)"><use href="#i-chevron"/></svg>
+      </button>
+      <button class="contact-row">
+        <span class="avatar fa">م</span>
+        <span class="who"><span class="fa" lang="fa" dir="rtl">مریم احمدی</span><span class="num" dir="ltr">+98 913 777 8899</span></span>
+        <svg class="ic" width="18" height="18" style="color:var(--text-2)"><use href="#i-chevron"/></svg>
+      </button>
+    </div>
+
+    <p class="foot-hint">Or type a number in the To field to start a new conversation.</p>
+  </div>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 13. SETTINGS ============ -->
+<section class="screen" id="settings" data-screen aria-label="Settings with messaging sections">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M17.5 4v3" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar">
+    <h1>Settings</h1>
+  </header>
+
+  <div class="settings-scroll">
+    <p class="section-label">Messaging</p>
+    <div class="panel">
+      <div class="srow tall">
+        <div class="grow">
+          <div class="slabel">Default SMS app</div>
+          <div class="ssub">Quill is the default</div>
+        </div>
+        <span class="svalue" style="color:var(--profit)">Active</span>
+        <svg class="ic" width="18" height="18" style="color:var(--text-2)"><use href="#i-chevron"/></svg>
+      </div>
+      <div class="srow">
+        <div class="grow"><div class="slabel">Message notifications</div></div>
+        <span class="switch" role="switch" aria-checked="true"></span>
+      </div>
+      <div class="srow">
+        <div class="grow"><div class="slabel">Unknown senders</div></div>
+        <span class="svalue">3</span>
+        <svg class="ic" width="18" height="18" style="color:var(--text-2)"><use href="#i-chevron"/></svg>
+      </div>
+      <div class="srow">
+        <div class="grow"><div class="slabel">Blocked numbers</div></div>
+        <span class="svalue">2</span>
+        <svg class="ic" width="18" height="18" style="color:var(--text-2)"><use href="#i-chevron"/></svg>
+      </div>
+    </div>
+
+    <p class="section-label">Bank SMS</p>
+    <div class="panel">
+      <div class="srow tall">
+        <div class="grow">
+          <div class="slabel">Bank Melli</div>
+          <div class="ssub">Bank sender · codes and balance</div>
+        </div>
+        <svg class="ic" width="18" height="18" style="color:var(--text-2)"><use href="#i-chevron"/></svg>
+      </div>
+      <div class="srow">
+        <div class="grow"><div class="slabel">Code notifications</div></div>
+        <span class="switch" role="switch" aria-checked="true"></span>
+      </div>
+      <div class="srow">
+        <div class="grow"><div class="slabel">Balance notifications</div></div>
+        <span class="switch" role="switch" aria-checked="true"></span>
+      </div>
+    </div>
+    <div class="add-row"><svg class="ic" width="16" height="16"><use href="#i-plus"/></svg>Add bank sender</div>
+
+    <p class="section-label">Data</p>
+    <div class="panel">
+      <div class="srow danger">
+        <div class="grow"><div class="slabel">Clear history</div></div>
+        <svg class="ic" width="18" height="18" style="color:var(--loss)"><use href="#i-chevron"/></svg>
+      </div>
+    </div>
+
+    <p class="settings-foot">Quill 0.3.0 · No internet permission</p>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab active"><span class="tab-inner"><svg class="ic" width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+</body>
+</html>

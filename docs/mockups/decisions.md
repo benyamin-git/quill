@@ -50,3 +50,58 @@
 - The fade, Show more and Show less behaviors are unchanged from the shipped home.
 
 **Departures:** Ban 2 (glass surfaces) — approved for the balance, code and message tiers; Ban 7's single per-surface lift — approved for the two glass panels only. The app has only an OLED theme, so no Light or Dark rendering is shown.
+
+---
+
+# Messenger — decisions
+
+**Approved:** 2026-12-13
+**Style direction:** Focused — OLED only, blue accent, house fonts
+**Coverage:** OLED, Android phone 411×891; one direction
+**Visual direction:** The approved home stays unchanged. The messenger shell adds three bottom tabs (Home, Messages, Settings) and uses the same tokens, 12px floor, 48px touch targets and one accent. Conversations use Quill-styled chat bubbles (surface-3 in, primary out); the thread list uses 64px compact rows with hairlines, not cards. Glass stays on the home balance and pinned code only; no messenger surface is glass.
+**Screens:**
+- Messages, all — filter chips, unread dot and counts, muted icon, FAB
+- Messages, unknown — inline Block/Delete per row
+- Messages, blocked — Unblock and last-message preview
+- Messages, empty — zero-state with a start action
+- Messages, search — expanded top-bar search with no results
+- Conversation, normal — incoming/outgoing bubbles, sending and sent states
+- Conversation, OTP — large code and a Copy code chip inside the bubble
+- Conversation, Persian — RTL text, long message, failed bubble with retry
+- Message actions — Copy text, Forward, Delete message
+- Thread actions — Call, Block sender, Delete conversation
+- Delete confirmation — alert dialog
+- New message — To field and contact suggestions
+- Settings — Default SMS app, message notifications, unknown and blocked counts, existing bank sections, Clear history, version footer
+
+**Shots:**
+- `docs/mockups/shots/msg-01-all.png`
+- `docs/mockups/shots/msg-02-unknown.png`
+- `docs/mockups/shots/msg-03-blocked.png`
+- `docs/mockups/shots/msg-04-empty.png`
+- `docs/mockups/shots/msg-05-search.png`
+- `docs/mockups/shots/msg-06-conversation.png`
+- `docs/mockups/shots/msg-07-otp.png`
+- `docs/mockups/shots/msg-08-persian.png`
+- `docs/mockups/shots/msg-09-message-actions.png`
+- `docs/mockups/shots/msg-10-thread-actions.png`
+- `docs/mockups/shots/msg-11-delete-confirm.png`
+- `docs/mockups/shots/msg-12-new-message.png`
+- `docs/mockups/shots/msg-13-settings.png`
+
+**Decisions:**
+- Three bottom tabs; Messages is a new destination, Home and Settings keep their content and order.
+- Filter chips All / Contacts / Unknown / Blocked with live counts; Blocked is excluded from All.
+- Unknown rows carry inline Block and Delete; blocked rows carry Unblock.
+- Conversation list rows are 64px, not cards; one line of snippet plus unread badge or dot.
+- Chat bubbles: incoming `surface-3` with a hairline, outgoing `primary` with `on-primary` text; squared corner on the sender side; time and state in the bubble.
+- Send states are Sending, Sent and Not sent (tap to retry); failed bubbles are outlined in `loss`.
+- OTP bubbles show the code at 32px in the accent with a Copy code chip; the OTP text still reads as a normal message.
+- Long-press message sheet: Copy text, Forward, Delete message. Thread header overflow: Call, Block sender, Delete conversation.
+- Destructive actions use a confirmation dialog with a `loss` action label, never a filled red button.
+- New message has a To field plus contact suggestions; typed numbers start a conversation directly.
+- Settings gains a Messaging section above Bank SMS: default SMS app status, message notifications, unknown sender count, blocked-number count, and keeps the existing bank, data and footer rows.
+- Search expands in the top bar and reports no-match with the query echoed.
+- Empty and no-match states are text-first, one label, one sentence, one accent action.
+
+**Departures:** The thread list and conversation abandon the feed-card pattern for scanning density; bubbles and hairlines are the messenger's own hierarchy. Glass is deliberately absent from every messenger surface so the home remains the only glass destination. The app has only an OLED theme, so no Light or Dark rendering is shown.

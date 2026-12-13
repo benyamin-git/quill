@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "shots": "node shot.mjs",
-    "shots:notifications": "node shot-notifications.mjs"
+    "shots:notifications": "node shot-notifications.mjs",
+    "shots:messenger": "node shot-messenger.mjs"
   },
   "devDependencies": {
     "playwright": "1.65.2"
