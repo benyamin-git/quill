@@ -273,7 +273,11 @@ private fun TopBar(
         )
         IconAction(R.drawable.ic_search, "Search messages", onSearch)
         Box {
-            IconAction(R.drawable.ic_more, "More options") { menuOpen = true }
+            IconAction(
+                icon = R.drawable.ic_more,
+                description = "More options",
+                onClick = { menuOpen = true },
+            )
             DropdownMenu(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
