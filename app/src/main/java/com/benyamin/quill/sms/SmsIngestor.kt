@@ -50,7 +50,7 @@ class SmsIngestor(
             val id = messages.insert(NewMessage(address, name, body, occurredAt, hash))
             if (id != -1L) {
                 messages.prune(100)
-                if (notify) notifier.message(address, name, body, occurredAt)
+                // Delivery receivers post the card; this path owns bank data.
                 revision()
             }
             return if (parsed != null) IngestResult.CODE else IngestResult.CONTACT

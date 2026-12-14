@@ -77,6 +77,15 @@ fun QuillApp(
                 value = container.messaging.unreadCount()
             }
         }
+        val openThreadRequest by container.openThread.collectAsStateWithLifecycle()
+        LaunchedEffect(openThreadRequest, status.ready, bypassed) {
+            if (!status.ready && !bypassed) return@LaunchedEffect
+            val threadId = openThreadRequest ?: return@LaunchedEffect
+            container.openThread.value = null
+            nav.navigate("conversation/$threadId?address=") {
+                launchSingleTop = true
+            }
+        }
         val composeRequest by container.composeRequest.collectAsStateWithLifecycle()
         LaunchedEffect(composeRequest, status.ready, bypassed) {
             if (!status.ready && !bypassed) return@LaunchedEffect

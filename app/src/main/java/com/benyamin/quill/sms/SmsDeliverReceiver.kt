@@ -34,7 +34,16 @@ class SmsDeliverReceiver : BroadcastReceiver() {
                         subId = subId,
                         read = false,
                     )
-                    container.ingestor.ingest(address, body, date, notify = true)
+                    val blocked = container.blockedSenders.isBlocked(address)
+                    container.ingestor.ingest(address, body, date, notify = !blocked)
+                    if (!blocked) {
+                        container.notifyIncoming(
+                            address = address,
+                            body = body,
+                            occurredAt = date,
+                            threadId = container.messaging.threadIdFor(address),
+                        )
+                    }
                 }
             } finally {
                 pending.finish()

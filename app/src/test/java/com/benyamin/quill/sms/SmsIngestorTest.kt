@@ -103,7 +103,7 @@ class SmsIngestorTest {
     }
 
     @Test
-    fun `stores a saved contact message and notifies`() = runBlocking {
+    fun `stores a saved contact message`() = runBlocking {
         ingestor = SmsIngestor(
             senders, balances, messages, codes, charges,
             FakeContacts(mapOf("0912" to "Ada")), notifier,
@@ -113,7 +113,8 @@ class SmsIngestorTest {
 
         assertEquals(IngestResult.CONTACT, result)
         assertEquals("Ada", messages.items.single().name)
-        assertEquals(listOf("Ada" to "see you soon"), notifier.messages)
+        // Delivery receivers post the card, not the bank-data ingestor.
+        assertEquals(0, notifier.messages.size)
         assertEquals(0, notifier.codes.size + notifier.balances.size)
     }
 
@@ -244,7 +245,7 @@ class SmsIngestorTest {
         assertEquals("otp:0912", codes.latestCode?.bankId)
         assertEquals(1, messages.count())
         assertEquals(1, notifier.codes.size)
-        assertEquals(1, notifier.messages.size)
+        assertEquals(0, notifier.messages.size)
         assertEquals(0, senders.items.size)
     }
 

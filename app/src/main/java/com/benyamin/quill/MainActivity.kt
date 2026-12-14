@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
 import com.benyamin.quill.notify.EXTRA_CODE
+import com.benyamin.quill.notify.EXTRA_THREAD_ID
 import com.benyamin.quill.notify.copySensitiveCode
 import com.benyamin.quill.permissions.PermissionMonitor
 import com.benyamin.quill.permissions.PermissionStatus
@@ -70,7 +71,10 @@ class MainActivity : ComponentActivity() {
             ?.let { name -> GuideItem.entries.firstOrNull { it.name == name } }
         refreshPermissions()
         copyExternalCode(intent)
-        if (savedInstanceState == null) handleSendTo(intent)
+        if (savedInstanceState == null) {
+            handleSendTo(intent)
+            handleOpenThread(intent)
+        }
         setContent {
             QuillApp(
                 container = container,
@@ -109,6 +113,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         copyExternalCode(intent)
         handleSendTo(intent)
+        handleOpenThread(intent)
     }
 
     private fun refreshPermissions() {
@@ -209,6 +214,15 @@ class MainActivity : ComponentActivity() {
             address = address,
             body = body?.takeIf { it.isNotBlank() },
         )
+    }
+
+    /** A message-card tap latches the thread for the messenger UI. */
+    private fun handleOpenThread(intent: Intent?) {
+        val source = intent ?: return
+        val threadId = source.getLongExtra(EXTRA_THREAD_ID, -1L)
+        if (threadId <= 0L) return
+        source.removeExtra(EXTRA_THREAD_ID)
+        container.openThread.value = threadId
     }
 
     private fun copyCode(code: String) {

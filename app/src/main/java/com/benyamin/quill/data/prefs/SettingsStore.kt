@@ -15,6 +15,8 @@ class SettingsStore(private val context: Context) {
         val CODE_NOTIFICATIONS = booleanPreferencesKey("code_notifications")
         val BALANCE_NOTIFICATIONS = booleanPreferencesKey("balance_notifications")
         val MESSAGE_NOTIFICATIONS = booleanPreferencesKey("message_notifications")
+        val NOTIFY_UNKNOWN = booleanPreferencesKey("notify_unknown")
+        val MMS_NOTICE_SHOWN = booleanPreferencesKey("mms_notice_shown")
         // v2 forces one inbox rescan for installs that ran the buggy v1
         // contacts backfill and left the code card on an old OTP.
         val SMS_BACKFILL_DONE = booleanPreferencesKey("sms_backfill_done_v2")
@@ -40,6 +42,21 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setMessageNotifications(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.MESSAGE_NOTIFICATIONS] = enabled }
+    }
+
+    /** Numeric senders without a saved contact stay quiet by default. */
+    val notifyUnknown: Flow<Boolean> = context.settingsDataStore.data
+        .map { it[Keys.NOTIFY_UNKNOWN] ?: false }
+
+    suspend fun setNotifyUnknown(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.NOTIFY_UNKNOWN] = enabled }
+    }
+
+    suspend fun mmsNoticeShown(): Boolean =
+        context.settingsDataStore.data.first()[Keys.MMS_NOTICE_SHOWN] ?: false
+
+    suspend fun markMmsNoticeShown() {
+        context.settingsDataStore.edit { it[Keys.MMS_NOTICE_SHOWN] = true }
     }
 
     suspend fun smsBackfillDone(): Boolean =

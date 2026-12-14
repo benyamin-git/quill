@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
+import androidx.core.app.RemoteInput
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.benyamin.quill.MainActivity
@@ -108,32 +109,59 @@ class AndroidNotifier(
         post(BALANCE, notification)
     }
 
-    override suspend fun message(address: String, name: String, body: String, occurredAt: Long) {
+    override suspend fun message(
+        address: String,
+        name: String?,
+        body: String,
+        occurredAt: Long,
+        threadId: Long?,
+    ) {
         if (!settings.messageNotifications.first() || !canNotify()) return
+        if (!MessageNotificationPolicy.shouldPost(name, address, settings.notifyUnknown.first())) {
+            return
+        }
+        val displayName = name?.takeIf { it.isNotBlank() } ?: address
         val time = clock.format(Instant.ofEpochMilli(occurredAt).atZone(ZoneId.systemDefault()))
         val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(primary())
-            .setContentTitle(name)
+            .setContentTitle(displayName)
             .setContentText(body)
             .setWhen(occurredAt)
             .setShowWhen(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setContentIntent(openApp())
+            .setContentIntent(openThread(threadId))
+            .addAction(replyAction(address))
             .setGroup(GROUP_QUILL)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setCustomContentView(messageCompact(name, body, time))
-            .setCustomBigContentView(messageExpanded(name, body, time))
-            .setCustomHeadsUpContentView(messageCompact(name, body, time))
+            .setCustomContentView(messageCompact(displayName, body, time))
+            .setCustomBigContentView(messageExpanded(displayName, body, time))
+            .setCustomHeadsUpContentView(messageCompact(displayName, body, time))
             .build()
         post(messageNotificationId(address), notification)
     }
 
     override suspend fun cancelMessage(address: String) {
         NotificationManagerCompat.from(context).cancel(messageNotificationId(address))
+    }
+
+    override suspend fun mmsUnsupported(): Boolean {
+        if (!settings.messageNotifications.first() || !canNotify()) return false
+        val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(primary())
+            .setContentTitle("MMS isn't supported")
+            .setContentText("Quill can't download or show picture messages. SMS still works.")
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_ERROR)
+            .setAutoCancel(true)
+            .setContentIntent(openApp())
+            .build()
+        post(MMS_NOTICE, notification)
+        return true
     }
 
     private fun codeCompact(code: LatestCode): RemoteViews =
@@ -236,6 +264,37 @@ class AndroidNotifier(
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
+
+    private fun openThread(threadId: Long?): PendingIntent {
+        if (threadId == null || threadId <= 0L) return openApp()
+        val intent = Intent(context, MainActivity::class.java)
+            .putExtra(EXTRA_THREAD_ID, threadId)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(
+            context,
+            (threadId xor (threadId ushr 32)).toInt(),
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
+    private fun replyAction(address: String): NotificationCompat.Action {
+        val remoteInput = RemoteInput.Builder(KEY_REPLY_TEXT)
+            .setLabel("Reply")
+            .build()
+        val intent = Intent(context, MessageReplyReceiver::class.java)
+            .putExtra(EXTRA_REPLY_ADDRESS, address)
+        val pending = PendingIntent.getBroadcast(
+            context,
+            address.hashCode(),
+            intent,
+            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return NotificationCompat.Action.Builder(R.drawable.ic_message, "Reply", pending)
+            .addRemoteInput(remoteInput)
+            .setAllowGeneratedReplies(true)
+            .build()
+    }
 
     @SuppressLint("MissingPermission")
     private fun post(id: Int, notification: Notification) {

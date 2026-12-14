@@ -52,6 +52,9 @@ class AppContainer(context: Context) {
     /** Latched sms:/smsto: target until the messenger UI routes it. */
     val composeRequest = MutableStateFlow<ComposeRequest?>(null)
 
+    /** Latched notification tap target until the messenger UI routes it. */
+    val openThread = MutableStateFlow<Long?>(null)
+
     val repository = QuillRepository(
         senders, balances, messages, codes, blockedSenders, threadSims, database,
     )
@@ -62,4 +65,19 @@ class AppContainer(context: Context) {
     )
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val backfiller = Backfiller(context, ingestor, settings, repository::bump, appScope)
+
+    /**
+     * Posts the incoming card for any sender: contacts keep their name,
+     * services and unknown numbers use the raw address. Blocked senders are
+     * silent; the provider row still exists.
+     */
+    suspend fun notifyIncoming(
+        address: String,
+        body: String,
+        occurredAt: Long,
+        threadId: Long? = null,
+    ) {
+        if (blockedSenders.isBlocked(address)) return
+        notifier.message(address, contacts.nameFor(address), body, occurredAt, threadId)
+    }
 }

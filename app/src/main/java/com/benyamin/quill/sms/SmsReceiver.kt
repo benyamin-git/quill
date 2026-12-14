@@ -23,12 +23,14 @@ class SmsReceiver : BroadcastReceiver() {
                 // SMS_DELIVER is authoritative while Quill holds the role.
                 if (container.smsRole.isHeld()) return@launch
                 segments.groupBy { it.originatingAddress.orEmpty() }.forEach { (address, parts) ->
-                    container.ingestor.ingest(
-                        address = address,
-                        body = parts.joinToString("") { it.displayMessageBody.orEmpty() },
-                        occurredAt = parts.first().timestampMillis,
-                        notify = true,
-                    )
+                    if (address.isBlank()) return@forEach
+                    val body = parts.joinToString("") { it.displayMessageBody.orEmpty() }
+                    val date = parts.first().timestampMillis
+                    val blocked = container.blockedSenders.isBlocked(address)
+                    container.ingestor.ingest(address, body, date, notify = !blocked)
+                    if (!blocked) {
+                        container.notifyIncoming(address, body, date)
+                    }
                 }
             } finally {
                 pending.finish()
