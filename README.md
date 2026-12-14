@@ -74,9 +74,11 @@ uninstalling, which deletes stored bank history and settings. Keep
   Reply from the shade. The message master switch and the unknown-sender
   sub-switch control them; codes and balances keep their own switches.
 - **Unknown and blocked senders** — numeric senders without a saved contact are
-  Unknown and can be blocked or deleted inline. Blocking is app-local, hides the
-  thread from the main filters, suppresses notifications, and disables sending,
-  calling, and reply-via-message. Messages stay in the provider.
+  Unknown and can be blocked or deleted inline, or added to contacts through
+  the system contact editor with the number prefilled. Blocking is app-local,
+  hides the thread from the main filters, suppresses notifications, and
+  disables sending, calling, and reply-via-message. Messages stay in the
+  provider.
 - **First-run import** — with SMS access granted, Quill reads the existing inbox
   oldest first through the same parser, so bank retention keeps the newest
   data. It does not re-scan an inbox that was already imported.
@@ -143,10 +145,10 @@ from the repo root. Both are gitignored; `scripts/setup-release-signing.sh`
 creates them. The build fails when signing is not configured.
 
 ```bash
-./gradlew :app:packageReleaseApk -PquillVersion=0.3.0
+./gradlew :app:packageReleaseApk -PquillVersion=0.3.1
 ```
 
-The APK is copied to `dist/Quill-v0.3.0.apk`. The release workflow uses the
+The APK is copied to `dist/Quill-v0.3.1.apk`. The release workflow uses the
 `QUILL_KEYSTORE_BASE64`, `QUILL_STORE_PASSWORD`, `QUILL_KEY_ALIAS`, and
 `QUILL_KEY_PASSWORD` secrets, verifies the APK with `apksigner` and `aapt`, and
 creates a draft release with the APK plus its `.sha256` on a `v*` tag.
