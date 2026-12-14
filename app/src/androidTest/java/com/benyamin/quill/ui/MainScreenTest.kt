@@ -34,7 +34,7 @@ class MainScreenTest {
             id = it.toLong(),
             name = "Person $it",
             initial = "P",
-            body = "Body number $it",
+            body = "Body number $it with enough words to wrap onto a second line.",
             occurredAt = now - it * 60_000L,
         )
     }
@@ -88,10 +88,10 @@ class MainScreenTest {
 
         compose.onNodeWithText("1,526 T").assertIsDisplayed()
         compose.onNodeWithText("0162622").assertIsDisplayed()
-        compose.onNodeWithText("Body number 1").assertIsDisplayed()
-        compose.onNodeWithText("Body number 2").assertIsDisplayed()
-        compose.onNodeWithText("Body number 3").assertIsDisplayed()
-        compose.onNodeWithText("Body number 4").assertIsNotDisplayed()
+        compose.onNodeWithText("Body number 1", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Body number 2", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Body number 3", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Body number 4", substring = true).assertIsNotDisplayed()
         compose.onNodeWithTag("home-message-cap").assertExists()
         compose.onNodeWithContentDescription("Show more messages").assertDoesNotExist()
         compose.onNodeWithContentDescription("Show fewer messages").assertDoesNotExist()
