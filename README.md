@@ -81,7 +81,8 @@ uninstalling, which deletes stored bank history and settings. Keep
   provider.
 - **First-run import** — with SMS access granted, Quill reads the existing inbox
   oldest first through the same parser, so bank retention keeps the newest
-  data. It does not re-scan an inbox that was already imported.
+  data. Upgrading to 0.3.1 re-reads the inbox once so codes from unknown senders
+  reach the card; otherwise an imported inbox is not re-scanned.
 - **Sender management** — Bank Melli senders are discovered from their message
   template. Other banks can be added manually and use the same generic code and
   balance parsers.
