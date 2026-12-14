@@ -41,6 +41,10 @@
         </receiver>
 
         <receiver
+            android:name=".sms.SendStatusReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".notify.CopyReceiver"
             android:exported="false" />
     </application>

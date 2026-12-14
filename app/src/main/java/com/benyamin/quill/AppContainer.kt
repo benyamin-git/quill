@@ -19,6 +19,7 @@ import com.benyamin.quill.notify.AndroidNotifier
 import com.benyamin.quill.permissions.PermissionMonitor
 import com.benyamin.quill.sms.SmsIngestor
 import com.benyamin.quill.sms.SmsRole
+import com.benyamin.quill.sms.SmsSender
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +41,8 @@ class AppContainer(context: Context) {
 
     val messaging: MessagingStore =
         ProviderMessagingStore(context, contacts, blockedSenders)
+
+    val smsSender = SmsSender(context, messaging, blockedSenders, threadSims, smsRole)
 
     val repository = QuillRepository(
         senders, balances, messages, codes, blockedSenders, threadSims, database,
