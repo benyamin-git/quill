@@ -257,6 +257,20 @@ class SmsIngestorTest {
     }
 
     @Test
+    fun `a newer unknown sender code takes the card from a bank code`() = runBlocking {
+        addBankSender()
+        ingestor.ingest("9830", otp, now, notify = false)
+
+        val result = ingestor.ingest(
+            "2000", "Your verification code is 998877", now + 60_000, notify = false,
+        )
+
+        assertEquals(IngestResult.CODE, result)
+        assertEquals("998877", codes.latestCode?.code)
+        assertEquals("2000", codes.latestCode?.bankLabel)
+    }
+
+    @Test
     fun `an alphanumeric sender id is the code source`() = runBlocking {
         val result = ingestor.ingest("DIGIKALA", "کد ورود شما 4567", now, notify = true)
 

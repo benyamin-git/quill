@@ -81,6 +81,7 @@ class ConversationScreenTest {
         draft = draft,
         readOnly = readOnly,
         blocked = blocked,
+        isContact = true,
         subs = subs,
         selectedSubId = selectedSubId,
         loading = false,

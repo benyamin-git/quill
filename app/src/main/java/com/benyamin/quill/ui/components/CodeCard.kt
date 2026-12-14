@@ -29,7 +29,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.benyamin.quill.R
@@ -123,49 +128,62 @@ fun CodeCard(
             Spacer(Modifier.height(8.dp))
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (code == null) {
-                    Text("No code yet", fontSize = 12.sp, color = QuillColors.Text2)
+                    Text(
+                        "No code yet",
+                        modifier = Modifier.weight(1f),
+                        fontSize = 12.sp,
+                        color = QuillColors.Text2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            code.bankLabel,
-                            fontFamily = if (code.bankLabel.any { it in '\u0600'..'\u06FF' }) {
-                                PersianFamily
-                            } else {
-                                null
-                            },
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = QuillColors.Text2,
-                        )
-                        code.merchant?.takeIf { it.isNotBlank() }?.let {
-                            Text(" · ", fontSize = 12.sp, color = QuillColors.Text2)
-                            Text(
-                                it,
-                                fontFamily = PersianFamily,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = QuillColors.Text2,
-                            )
-                        }
-                        code.amountRial?.let {
-                            Text(
-                                " · " + formatT(it),
-                                fontSize = 12.sp,
-                                color = QuillColors.Text2,
-                            )
-                        }
-                    }
+                    Text(
+                        sourceLine(code),
+                        modifier = Modifier.weight(1f),
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = QuillColors.Text2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text(
                         if (copied) "Copied" else "Tap to copy",
                         fontSize = 12.sp,
                         color = QuillColors.Text2,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * A single line keeps a long merchant or sender from pushing the tap hint
+ * onto a second row; the card ellipsizes instead.
+ */
+private fun sourceLine(code: CodeUi): AnnotatedString = buildAnnotatedString {
+    val bankFamily = if (code.bankLabel.any { it in '\u0600'..'\u06FF' }) {
+        PersianFamily
+    } else {
+        null
+    }
+    withStyle(SpanStyle(fontFamily = bankFamily)) { append(code.bankLabel) }
+    code.merchant?.takeIf { it.isNotBlank() }?.let {
+        withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal)) {
+            append(" · ")
+        }
+        withStyle(SpanStyle(fontFamily = PersianFamily)) { append(it) }
+    }
+    code.amountRial?.let {
+        withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal)) {
+            append(" · " + formatT(it))
         }
     }
 }

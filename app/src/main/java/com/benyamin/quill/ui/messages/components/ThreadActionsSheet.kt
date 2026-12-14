@@ -25,6 +25,7 @@ import com.benyamin.quill.ui.components.LabelStyle
 import com.benyamin.quill.ui.theme.QuillColors
 
 const val THREAD_ACTION_CALL = "thread-action-call"
+const val THREAD_ACTION_ADD_CONTACT = "thread-action-add-contact"
 const val THREAD_ACTION_BLOCK = "thread-action-block"
 const val THREAD_ACTION_UNBLOCK = "thread-action-unblock"
 const val THREAD_ACTION_DELETE = "thread-action-delete"
@@ -34,7 +35,9 @@ const val THREAD_ACTION_DELETE = "thread-action-delete"
 fun ThreadActionsSheet(
     title: String,
     blocked: Boolean,
+    addToContacts: Boolean,
     onCall: () -> Unit,
+    onAddContact: () -> Unit,
     onBlock: () -> Unit,
     onUnblock: () -> Unit,
     onDelete: () -> Unit,
@@ -67,6 +70,14 @@ fun ThreadActionsSheet(
             Spacer(Modifier.height(16.dp))
             Text(title, style = LabelStyle)
             Spacer(Modifier.height(12.dp))
+            if (addToContacts) {
+                SheetRow(
+                    R.drawable.ic_user,
+                    "Add to contacts",
+                    THREAD_ACTION_ADD_CONTACT,
+                    onClick = onAddContact,
+                )
+            }
             if (blocked) {
                 SheetRow(
                     R.drawable.ic_bell_off,

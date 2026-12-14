@@ -2,6 +2,7 @@ package com.benyamin.quill.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.provider.ContactsContract
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -265,6 +266,16 @@ fun QuillApp(
                                     Uri.fromParts("tel", target, null),
                                 ),
                             )
+                        },
+                        onAddContact = { target ->
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_INSERT,
+                                        ContactsContract.Contacts.CONTENT_URI,
+                                    ).putExtra(ContactsContract.Intents.Insert.PHONE, target),
+                                )
+                            }
                         },
                         onDraft = viewModel::setDraft,
                         onSend = viewModel::send,
