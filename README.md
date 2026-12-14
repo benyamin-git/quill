@@ -28,7 +28,7 @@ app uses the same layouts.
 
 | Home | Messages | Conversation |
 | --- | --- | --- |
-| <img src="docs/mockups/shots/glass-01-home.png" width="260" alt="Quill home screen: glass balance card over a quiet pool of light, three contact-message cards, and the pinned latest-code glass card with a copy tile"> | <img src="docs/mockups/shots/msg-01-all.png" width="260" alt="Quill Messages tab: All, Contacts, Unknown and Blocked filter chips with counts, compact thread rows, and a compose button"> | <img src="docs/mockups/shots/msg-06-conversation.png" width="260" alt="Quill conversation: incoming and outgoing chat bubbles with sending and sent states, and the composer at the bottom"> |
+| <img src="docs/mockups/shots/fix-01-home.png" width="260" alt="Quill home screen: glass balance card over a quiet field, a capped feed of contact-message cards with a bottom fade, and the pinned latest-code glass card"> | <img src="docs/mockups/shots/msg-01-all.png" width="260" alt="Quill Messages tab: All, Contacts, Unknown and Blocked filter chips with counts, compact thread rows, and a compose button"> | <img src="docs/mockups/shots/msg-06-conversation.png" width="260" alt="Quill conversation: incoming and outgoing chat bubbles with sending and sent states, and the composer at the bottom"> |
 
 ## Install
 
@@ -63,8 +63,11 @@ uninstalling, which deletes stored bank history and settings. Keep
   no OTP matches, the bank name is shown.
 - **Messenger** — every SMS thread from the system provider, with All,
   Contacts, Unknown, and Blocked filters and live counts. Search matches thread
-  names, numbers, and message bodies. Opening a thread marks it read; long
-  threads load the newest 200 messages with a **Load earlier** row.
+  names, numbers, and message bodies. Opening a thread marks it read; the More
+  menu also marks all threads read or starts selection. Long-press any thread,
+  or choose **Select conversations**, to select threads and mark them read or
+  unread, block unknown senders, or delete them in bulk. Long threads load the
+  newest 200 messages with a **Load earlier** row.
 - **Sending** — text SMS through the default-SMS role. A message is written to
   the provider as OUTBOX, then becomes SENT or FAILED; failed rows retry in
   place. Long messages split automatically, and a SIM chip appears on dual-SIM
@@ -75,9 +78,10 @@ uninstalling, which deletes stored bank history and settings. Keep
   sub-switch control them; codes and balances keep their own switches.
 - **Unknown and blocked senders** — numeric senders without a saved contact are
   Unknown and can be blocked or deleted inline, or added to contacts through
-  the system contact editor with the number prefilled. Blocking is app-local,
-  hides the thread from the main filters, suppresses notifications, and
-  disables sending, calling, and reply-via-message. Messages stay in the
+  the system contact editor with the number prefilled. Saved contacts match on
+  the last 10 digits or, for short codes, the digits alone. Blocking is
+  app-local, hides the thread from the main filters, suppresses notifications,
+  and disables sending, calling, and reply-via-message. Messages stay in the
   provider.
 - **First-run import** — with SMS access granted, Quill reads the existing inbox
   oldest first through the same parser, so bank retention keeps the newest
@@ -87,9 +91,13 @@ uninstalling, which deletes stored bank history and settings. Keep
   template. Other banks can be added manually and use the same generic code and
   balance parsers.
 - **Permission guide and settings** — the guide marks each missing item and
-  links to the system screen after a denial. Settings holds the default-app row,
-  notification switches, unknown and blocked counts, the bank sender list, and
-  the permission guide.
+  links to the system screen after a denial; its compact layout fits all five
+  rows and **Continue anyway** on one screen at default type. Settings holds
+  the bank sender list, notification switches (Codes, Balance, Message
+  notifications, and Notify unknown senders off by default), the permission
+  guide, and the GPL footer, which scrolls with the page. The home feed shows
+  the newest contact messages in a fixed three-card area that fades at the
+  bottom instead of scrolling or expanding.
 
 ## Permissions
 
@@ -146,16 +154,21 @@ from the repo root. Both are gitignored; `scripts/setup-release-signing.sh`
 creates them. The build fails when signing is not configured.
 
 ```bash
-./gradlew :app:packageReleaseApk -PquillVersion=0.3.1
+./gradlew :app:packageReleaseApk -PquillVersion=0.4.0
 ```
 
-The APK is copied to `dist/Quill-v0.3.1.apk`. The release workflow uses the
+The APK is copied to `dist/Quill-v0.4.0.apk`. The release workflow uses the
 `QUILL_KEYSTORE_BASE64`, `QUILL_STORE_PASSWORD`, `QUILL_KEY_ALIAS`, and
 `QUILL_KEY_PASSWORD` secrets, verifies the APK with `apksigner` and `aapt`, and
 creates a draft release with the APK plus its `.sha256` on a `v*` tag.
 
 ## Docs
 
+- [UI fixes design spec](docs/superpowers/specs/2026-12-14-quill-ui-fixes-design.md)
+  — 0.4.0 home cap, guide, settings, short-code contacts, and message selection.
+- [UI fixes implementation plan](docs/superpowers/plans/2026-12-14-quill-ui-fixes.md)
+  — the task-by-task build.
+- [UI fixes mockups](docs/mockups/ui-fixes.html) — 0.4.0 screens and decisions.
 - [Messenger design spec](docs/superpowers/specs/2026-12-13-quill-messenger-design.md)
   — role, provider reads, sending, blocking, notifications, schema v2/v3.
 - [Messenger implementation plan](docs/superpowers/plans/2026-12-13-quill-messenger.md)
