@@ -17,9 +17,9 @@ class SettingsStore(private val context: Context) {
         val MESSAGE_NOTIFICATIONS = booleanPreferencesKey("message_notifications")
         val NOTIFY_UNKNOWN = booleanPreferencesKey("notify_unknown")
         val MMS_NOTICE_SHOWN = booleanPreferencesKey("mms_notice_shown")
-        // v2 forces one inbox rescan for installs that ran the buggy v1
-        // contacts backfill and left the code card on an old OTP.
-        val SMS_BACKFILL_DONE = booleanPreferencesKey("sms_backfill_done_v2")
+        // v3 re-scans once so codes from unknown senders reach the card on
+        // installs that backfilled before universal OTP parsing existed.
+        val SMS_BACKFILL_DONE = booleanPreferencesKey("sms_backfill_done_v3")
         val CONTACTS_BACKFILL_DONE = booleanPreferencesKey("contacts_backfill_done")
     }
 

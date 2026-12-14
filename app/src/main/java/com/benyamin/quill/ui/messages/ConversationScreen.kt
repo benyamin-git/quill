@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.benyamin.quill.R
+import com.benyamin.quill.data.contacts.PhoneNumbers
 import com.benyamin.quill.data.messaging.MessageRow
 import com.benyamin.quill.ui.components.LabelStyle
 import com.benyamin.quill.ui.format.groupMessagesByDay
@@ -68,6 +69,7 @@ fun ConversationScreen(
     now: Long,
     onBack: () -> Unit,
     onCall: (String) -> Unit,
+    onAddContact: (String) -> Unit = {},
     onDraft: (String) -> Unit,
     onSend: () -> Unit,
     onRetry: (MessageRow) -> Unit,
@@ -202,9 +204,14 @@ fun ConversationScreen(
         ThreadActionsSheet(
             title = state.title.ifBlank { state.address },
             blocked = state.blocked,
+            addToContacts = !state.isContact && PhoneNumbers.last10(state.address) != null,
             onCall = {
                 threadSheet = false
                 onCall(state.address)
+            },
+            onAddContact = {
+                threadSheet = false
+                onAddContact(state.address)
             },
             onBlock = {
                 threadSheet = false

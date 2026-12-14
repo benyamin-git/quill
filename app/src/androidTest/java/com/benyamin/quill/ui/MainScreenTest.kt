@@ -126,6 +126,21 @@ class MainScreenTest {
     }
 
     @Test
+    fun codeCardShowsAnUnknownSenderSource() {
+        content(
+            state(
+                messageCount = 3,
+                shown = 3,
+                code = CodeUi("998877", "+15550008888", null, null, now - 60_000),
+            ),
+        )
+
+        compose.onNodeWithText("998877").assertIsDisplayed()
+        compose.onNodeWithText("+15550008888").assertIsDisplayed()
+        compose.onNodeWithText("Tap to copy").assertIsDisplayed()
+    }
+
+    @Test
     fun tappingTheCodeCardCopiesTheCode() {
         var copied: String? = null
         content(state(messageCount = 3, shown = 3), onCopyCode = { copied = it })

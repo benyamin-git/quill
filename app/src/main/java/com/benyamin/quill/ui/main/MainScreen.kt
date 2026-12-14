@@ -188,7 +188,9 @@ fun MainScreen(
                     Spacer(Modifier.height(16.dp))
                 }
             }
-            Column(Modifier.padding(horizontal = 16.dp)) {
+            Column(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+            ) {
                 CodeCard(
                     code = state.code,
                     now = now,

@@ -19,6 +19,7 @@ import com.benyamin.quill.ui.messages.components.MESSAGE_ACTION_COPY
 import com.benyamin.quill.ui.messages.components.MESSAGE_ACTION_DELETE
 import com.benyamin.quill.ui.messages.components.MESSAGE_ACTION_FORWARD
 import com.benyamin.quill.ui.messages.components.MessageActionsSheet
+import com.benyamin.quill.ui.messages.components.THREAD_ACTION_ADD_CONTACT
 import com.benyamin.quill.ui.messages.components.THREAD_ACTION_BLOCK
 import com.benyamin.quill.ui.messages.components.THREAD_ACTION_CALL
 import com.benyamin.quill.ui.messages.components.THREAD_ACTION_DELETE
@@ -75,16 +76,18 @@ class ActionsTest {
     private fun state(
         messages: List<MessageRow> = listOf(message(1)),
         blocked: Boolean = false,
+        isContact: Boolean = true,
     ) = ConversationUiState(
         threadId = 42L,
         address = "+15550001111",
-        title = "Sara Nolan",
+        title = if (isContact) "Sara Nolan" else "+15550001111",
         messages = messages,
         page = 1,
         canLoadEarlier = false,
         draft = "",
         readOnly = false,
         blocked = blocked,
+        isContact = isContact,
         loading = false,
     )
 
@@ -219,6 +222,57 @@ class ActionsTest {
     }
 
     @Test
+    fun unknownConversationOffersAddToContacts() {
+        var added = ""
+        compose.setContent {
+            QuillTheme {
+                ConversationScreen(
+                    state = state(isContact = false),
+                    now = now,
+                    onBack = {},
+                    onCall = {},
+                    onAddContact = { added = it },
+                    onDraft = {},
+                    onSend = {},
+                    onRetry = {},
+                    onLoadEarlier = {},
+                    onSelectSub = {},
+                    onCopyCode = {},
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Conversation options").performClick()
+        compose.onNodeWithTag(THREAD_ACTION_ADD_CONTACT).performClick()
+
+        assertEquals("+15550001111", added)
+    }
+
+    @Test
+    fun contactConversationHidesAddToContacts() {
+        compose.setContent {
+            QuillTheme {
+                ConversationScreen(
+                    state = state(isContact = true),
+                    now = now,
+                    onBack = {},
+                    onCall = {},
+                    onDraft = {},
+                    onSend = {},
+                    onRetry = {},
+                    onLoadEarlier = {},
+                    onSelectSub = {},
+                    onCopyCode = {},
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Conversation options").performClick()
+
+        compose.onNodeWithTag(THREAD_ACTION_ADD_CONTACT).assertDoesNotExist()
+    }
+
+    @Test
     fun blockedConversationOffersUnblockAndNoCall() {
         var unblocked = false
         compose.setContent {
@@ -255,7 +309,9 @@ class ActionsTest {
                 ThreadActionsSheet(
                     title = "Sara Nolan",
                     blocked = true,
+                    addToContacts = false,
                     onCall = { called = true },
+                    onAddContact = {},
                     onBlock = {},
                     onUnblock = {},
                     onDelete = {},

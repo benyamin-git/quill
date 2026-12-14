@@ -38,6 +38,7 @@ data class ConversationUiState(
     val draft: String = "",
     val readOnly: Boolean = false,
     val blocked: Boolean = false,
+    val isContact: Boolean = false,
     val subs: List<SimChoice> = emptyList(),
     val selectedSubId: Int? = null,
     val loading: Boolean = true,
@@ -209,9 +210,10 @@ class ConversationViewModel(
         val selectedSubId = listOf(remembered, snapshot.selectedSubId, fallback)
             .firstOrNull { id -> id != null && subs.any { it.subId == id } }
             ?: subs.firstOrNull()?.subId
-        val title = withContext(Dispatchers.IO) {
+        val contactName = withContext(Dispatchers.IO) {
             contacts.nameFor(address)?.takeIf { it.isNotBlank() }
-        } ?: address.ifBlank { "Messages" }
+        }
+        val title = contactName ?: address.ifBlank { "Messages" }
         val blocked = withContext(Dispatchers.IO) { blockedSenders.isBlocked(address) }
         val readOnly = withContext(Dispatchers.IO) { !role.isHeld() }
 
@@ -223,6 +225,7 @@ class ConversationViewModel(
                 canLoadEarlier = rows.size >= snapshot.page * PAGE_SIZE,
                 readOnly = readOnly,
                 blocked = blocked,
+                isContact = contactName != null,
                 subs = subs,
                 selectedSubId = selectedSubId,
                 loading = false,
