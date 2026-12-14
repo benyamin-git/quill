@@ -105,3 +105,5 @@
 - Empty and no-match states are text-first, one label, one sentence, one accent action.
 
 **Departures:** The thread list and conversation abandon the feed-card pattern for scanning density; bubbles and hairlines are the messenger's own hierarchy. Glass is deliberately absent from every messenger surface so the home remains the only glass destination. The app has only an OLED theme, so no Light or Dark rendering is shown.
+
+**Amendment (2026-12-14):** The Settings mockup still shows the Data / Clear history row. Spec decision D44 removes that row in 0.3.0; the rest of the mockup stands.
