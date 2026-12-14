@@ -381,7 +381,6 @@ fun QuillApp(
                             container.repository,
                             container.settings,
                             container.permissions,
-                            container.messaging,
                         ),
                     )
                     val ui by viewModel.state.collectAsStateWithLifecycle()
@@ -397,8 +396,6 @@ fun QuillApp(
                         balanceNotifications = ui.balanceNotifications,
                         messageNotifications = ui.messageNotifications,
                         notifyUnknown = ui.notifyUnknown,
-                        unknownCount = ui.unknownCount,
-                        blockedCount = ui.blockedCount,
                         onAddSender = viewModel::addSender,
                         onRemoveSender = viewModel::removeSender,
                         onToggleCodes = viewModel::setCodeNotifications,
@@ -406,10 +403,6 @@ fun QuillApp(
                         onToggleMessages = viewModel::setMessageNotifications,
                         onToggleUnknown = viewModel::setUnknownNotifications,
                         onOpenGuide = { nav.navigate("guide") },
-                        onOpenFilter = { filter ->
-                            nav.navigate("messages?filter=${filter.name}")
-                        },
-                        onDefaultSms = onDefaultSms,
                     )
                 }
             }
