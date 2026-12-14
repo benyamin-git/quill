@@ -103,7 +103,6 @@ class ConversationScreenTest {
                     now = now,
                     onBack = {},
                     onCall = {},
-                    onMore = {},
                     onDraft = { holder.value = holder.value.copy(draft = it) },
                     onSend = onSend,
                     onRetry = onRetry,

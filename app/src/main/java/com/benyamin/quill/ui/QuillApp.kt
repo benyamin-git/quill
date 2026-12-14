@@ -28,6 +28,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.benyamin.quill.AppContainer
+import com.benyamin.quill.ComposeRequest
+import com.benyamin.quill.notify.copyMessage
 import com.benyamin.quill.permissions.PermissionStatus
 import com.benyamin.quill.ui.components.QuillBottomBar
 import com.benyamin.quill.ui.components.QuillTab
@@ -114,7 +116,13 @@ fun QuillApp(
                 }
                 composable("messages") {
                     val viewModel: MessagesViewModel = viewModel(
-                        factory = MessagesViewModel.Factory(container.messaging),
+                        factory = MessagesViewModel.Factory(
+                            store = container.messaging,
+                            blockedSenders = container.blockedSenders,
+                            threadSims = container.threadSims,
+                            notifier = container.notifier,
+                            repository = container.repository,
+                        ),
                     )
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     LifecycleResumeEffect(Unit) {
@@ -129,6 +137,9 @@ fun QuillApp(
                         onQuery = viewModel::setQuery,
                         onCloseSearch = viewModel::closeSearch,
                         onMore = { nav.navigate("settings") },
+                        onBlock = viewModel::block,
+                        onUnblock = viewModel::unblock,
+                        onDelete = viewModel::deleteThread,
                         onEvent = { event ->
                             when (event) {
                                 MessagesEvent.RequestRole -> onDefaultSms()
@@ -172,6 +183,8 @@ fun QuillApp(
                             repository = container.repository,
                             sender = container.smsSender,
                             role = container.smsRole,
+                            notifier = container.notifier,
+                            appScope = container.appScope,
                         ),
                     )
                     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -197,13 +210,27 @@ fun QuillApp(
                                 ),
                             )
                         },
-                        onMore = {},
                         onDraft = viewModel::setDraft,
                         onSend = viewModel::send,
                         onRetry = viewModel::retry,
                         onLoadEarlier = viewModel::loadEarlier,
                         onSelectSub = viewModel::selectSub,
                         onCopyCode = onCopyCode,
+                        onCopyMessage = { body -> context.copyMessage(body) },
+                        onForward = { body ->
+                            // Task 10's New message screen consumes this request.
+                            container.composeRequest.value = ComposeRequest(
+                                address = "",
+                                body = body,
+                            )
+                        },
+                        onDeleteMessage = viewModel::deleteMessage,
+                        onBlock = viewModel::block,
+                        onUnblock = viewModel::unblock,
+                        onDeleteConversation = {
+                            viewModel.deleteConversation()
+                            nav.popBackStack()
+                        },
                     )
                 }
                 composable("guide") {

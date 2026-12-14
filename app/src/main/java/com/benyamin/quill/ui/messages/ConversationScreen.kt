@@ -47,7 +47,10 @@ import com.benyamin.quill.ui.components.LabelStyle
 import com.benyamin.quill.ui.format.groupMessagesByDay
 import com.benyamin.quill.ui.messages.components.Bubble
 import com.benyamin.quill.ui.messages.components.Composer
+import com.benyamin.quill.ui.messages.components.DeleteDialog
+import com.benyamin.quill.ui.messages.components.MessageActionsSheet
 import com.benyamin.quill.ui.messages.components.SimPickerSheet
+import com.benyamin.quill.ui.messages.components.ThreadActionsSheet
 import com.benyamin.quill.ui.theme.PersianFamily
 import com.benyamin.quill.ui.theme.QuillColors
 import java.time.ZoneId
@@ -65,16 +68,24 @@ fun ConversationScreen(
     now: Long,
     onBack: () -> Unit,
     onCall: (String) -> Unit,
-    onMore: () -> Unit,
     onDraft: (String) -> Unit,
     onSend: () -> Unit,
     onRetry: (MessageRow) -> Unit,
     onLoadEarlier: () -> Unit,
     onSelectSub: (Int) -> Unit,
     onCopyCode: (String) -> Unit,
+    onCopyMessage: (String) -> Unit = {},
+    onForward: (String) -> Unit = {},
+    onDeleteMessage: (MessageRow) -> Unit = {},
+    onBlock: () -> Unit = {},
+    onUnblock: () -> Unit = {},
+    onDeleteConversation: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pickingSim by rememberSaveable { mutableStateOf(false) }
+    var actionMessage by remember { mutableStateOf<MessageRow?>(null) }
+    var threadSheet by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val groups = remember(state.messages, now) {
         groupMessagesByDay(state.messages, now, ZoneId.systemDefault())
     }
@@ -102,7 +113,7 @@ fun ConversationScreen(
             blocked = state.blocked,
             onBack = onBack,
             onCall = onCall,
-            onMore = onMore,
+            onMore = { threadSheet = true },
         )
         Box(
             Modifier
@@ -136,6 +147,7 @@ fun ConversationScreen(
                                 retryEnabled = !state.readOnly && !state.blocked,
                                 onCopyCode = onCopyCode,
                                 onRetry = onRetry,
+                                onLongPress = { actionMessage = it },
                             )
                         }
                     }
@@ -164,6 +176,59 @@ fun ConversationScreen(
                 onSelectSub(subId)
             },
             onDismiss = { pickingSim = false },
+        )
+    }
+
+    actionMessage?.let { message ->
+        MessageActionsSheet(
+            body = message.body,
+            onCopy = {
+                actionMessage = null
+                onCopyMessage(message.body)
+            },
+            onForward = {
+                actionMessage = null
+                onForward(message.body)
+            },
+            onDelete = {
+                actionMessage = null
+                onDeleteMessage(message)
+            },
+            onDismiss = { actionMessage = null },
+        )
+    }
+
+    if (threadSheet) {
+        ThreadActionsSheet(
+            title = state.title.ifBlank { state.address },
+            blocked = state.blocked,
+            onCall = {
+                threadSheet = false
+                onCall(state.address)
+            },
+            onBlock = {
+                threadSheet = false
+                onBlock()
+            },
+            onUnblock = {
+                threadSheet = false
+                onUnblock()
+            },
+            onDelete = {
+                threadSheet = false
+                confirmDelete = true
+            },
+            onDismiss = { threadSheet = false },
+        )
+    }
+
+    if (confirmDelete) {
+        DeleteDialog(
+            onConfirm = {
+                confirmDelete = false
+                onDeleteConversation()
+            },
+            onDismiss = { confirmDelete = false },
         )
     }
 }

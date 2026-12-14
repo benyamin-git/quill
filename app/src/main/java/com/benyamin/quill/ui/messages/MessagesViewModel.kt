@@ -3,9 +3,14 @@ package com.benyamin.quill.ui.messages
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.benyamin.quill.data.QuillRepository
 import com.benyamin.quill.data.messaging.MessagingStore
 import com.benyamin.quill.data.messaging.ThreadFilter
 import com.benyamin.quill.data.messaging.ThreadKind
+import com.benyamin.quill.data.messaging.ThreadSummary
+import com.benyamin.quill.data.store.BlockedSenderStore
+import com.benyamin.quill.data.store.ThreadSimStore
+import com.benyamin.quill.notify.Notifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +26,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(FlowPreview::class)
-class MessagesViewModel(private val store: MessagingStore) : ViewModel() {
+class MessagesViewModel(
+    private val store: MessagingStore,
+    private val blockedSenders: BlockedSenderStore,
+    private val threadSims: ThreadSimStore,
+    private val notifier: Notifier,
+    private val repository: QuillRepository,
+) : ViewModel() {
     private val _state = MutableStateFlow(MessagesUiState())
     val state: StateFlow<MessagesUiState> = _state.asStateFlow()
 
@@ -69,6 +80,37 @@ class MessagesViewModel(private val store: MessagingStore) : ViewModel() {
         refreshKey.update { it + 1 }
     }
 
+    fun block(thread: ThreadSummary) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                blockedSenders.block(thread.address, thread.displayName)
+                notifier.cancelMessage(thread.address)
+            }
+            repository.bump()
+            refresh()
+        }
+    }
+
+    fun unblock(thread: ThreadSummary) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { blockedSenders.unblock(thread.address) }
+            repository.bump()
+            refresh()
+        }
+    }
+
+    fun deleteThread(thread: ThreadSummary) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                store.deleteThread(thread.threadId)
+                threadSims.forget(thread.threadId)
+                notifier.cancelMessage(thread.address)
+            }
+            repository.bump()
+            refresh()
+        }
+    }
+
     private suspend fun load(filter: ThreadFilter, query: String) {
         val (threads, counts) = withContext(Dispatchers.IO) {
             val all = store.threads(ThreadFilter.ALL, null)
@@ -95,9 +137,21 @@ class MessagesViewModel(private val store: MessagingStore) : ViewModel() {
         const val SEARCH_DEBOUNCE_MS = 250L
     }
 
-    class Factory(private val store: MessagingStore) : ViewModelProvider.Factory {
+    class Factory(
+        private val store: MessagingStore,
+        private val blockedSenders: BlockedSenderStore,
+        private val threadSims: ThreadSimStore,
+        private val notifier: Notifier,
+        private val repository: QuillRepository,
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            MessagesViewModel(store) as T
+            MessagesViewModel(
+                store,
+                blockedSenders,
+                threadSims,
+                notifier,
+                repository,
+            ) as T
     }
 }

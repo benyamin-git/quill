@@ -4,6 +4,8 @@ import android.provider.Telephony
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +54,7 @@ private val IncomingShape = RoundedCornerShape(4.dp, 12.dp, 12.dp, 12.dp)
 private val OutgoingShape = RoundedCornerShape(12.dp, 12.dp, 4.dp, 12.dp)
 private val ChipShape = RoundedCornerShape(6.dp)
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Bubble(
     message: MessageRow,
@@ -59,6 +62,7 @@ fun Bubble(
     retryEnabled: Boolean,
     onCopyCode: (String) -> Unit,
     onRetry: (MessageRow) -> Unit,
+    onLongPress: (MessageRow) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val outgoing = message.type != Telephony.Sms.MESSAGE_TYPE_INBOX
@@ -78,10 +82,9 @@ fun Bubble(
         else -> QuillColors.Text2
     }
     val shape = if (outgoing) OutgoingShape else IncomingShape
-    val retry = if (failed && retryEnabled) {
-        Modifier
-            .clickable(role = Role.Button) { onRetry(message) }
-            .semantics { contentDescription = "Retry message" }
+    val canRetry = failed && retryEnabled
+    val retryHint = if (canRetry) {
+        Modifier.semantics { contentDescription = "Retry message" }
     } else {
         Modifier
     }
@@ -104,7 +107,12 @@ fun Bubble(
                     },
                     shape = shape,
                 )
-                .then(retry)
+                .combinedClickable(
+                    role = Role.Button,
+                    onClick = { if (canRetry) onRetry(message) },
+                    onLongClick = { onLongPress(message) },
+                )
+                .then(retryHint)
                 .testTag(bubbleTag(message.id))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {

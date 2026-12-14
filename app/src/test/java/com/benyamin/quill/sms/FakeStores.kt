@@ -168,4 +168,6 @@ class FakeNotifier : com.benyamin.quill.notify.Notifier {
     override suspend fun message(address: String, name: String, body: String, occurredAt: Long) {
         messages += name to body
     }
+
+    override suspend fun cancelMessage(address: String) = Unit
 }

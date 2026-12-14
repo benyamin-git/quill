@@ -13,3 +13,8 @@ fun Context.copySensitiveCode(code: String) {
     }
     getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }
+
+fun Context.copyMessage(text: String) {
+    val clip = ClipData.newPlainText("Message", text)
+    getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+}

@@ -12,9 +12,11 @@ import com.benyamin.quill.data.messaging.MessageRow
 import com.benyamin.quill.data.messaging.MessagingStore
 import com.benyamin.quill.data.store.BlockedSenderStore
 import com.benyamin.quill.data.store.ThreadSimStore
+import com.benyamin.quill.notify.Notifier
 import com.benyamin.quill.sms.SendFailure
 import com.benyamin.quill.sms.SmsRole
 import com.benyamin.quill.sms.SmsSender
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,6 +55,8 @@ class ConversationViewModel(
     private val repository: QuillRepository,
     private val sender: SmsSender,
     private val role: SmsRole,
+    private val notifier: Notifier,
+    private val appScope: CoroutineScope,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         ConversationUiState(
@@ -149,6 +153,50 @@ class ConversationViewModel(
         }
     }
 
+    fun deleteMessage(message: MessageRow) {
+        viewModelScope.launch {
+            sender.delete(message.id)
+            repository.bump()
+        }
+    }
+
+    fun block() {
+        val snapshot = _state.value
+        if (snapshot.address.isBlank()) return
+        _state.update { it.copy(blocked = true) }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                blockedSenders.block(
+                    snapshot.address,
+                    snapshot.title.takeIf { it != snapshot.address },
+                )
+                notifier.cancelMessage(snapshot.address)
+            }
+            repository.bump()
+        }
+    }
+
+    fun unblock() {
+        val address = _state.value.address
+        if (address.isBlank()) return
+        _state.update { it.copy(blocked = false) }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { blockedSenders.unblock(address) }
+            repository.bump()
+        }
+    }
+
+    /** Runs on the app scope so leaving the screen cannot cancel the delete. */
+    fun deleteConversation() {
+        val address = _state.value.address
+        appScope.launch {
+            messaging.deleteThread(threadId)
+            threadSims.forget(threadId)
+            notifier.cancelMessage(address)
+            repository.bump()
+        }
+    }
+
     private suspend fun load() {
         val snapshot = _state.value
         val rows = withContext(Dispatchers.IO) { messaging.messages(threadId, snapshot.page) }
@@ -226,6 +274,8 @@ class ConversationViewModel(
         private val repository: QuillRepository,
         private val sender: SmsSender,
         private val role: SmsRole,
+        private val notifier: Notifier,
+        private val appScope: CoroutineScope,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
@@ -240,6 +290,8 @@ class ConversationViewModel(
                 repository,
                 sender,
                 role,
+                notifier,
+                appScope,
             ) as T
     }
 }

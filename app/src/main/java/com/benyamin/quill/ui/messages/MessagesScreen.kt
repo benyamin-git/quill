@@ -25,7 +25,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,8 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.benyamin.quill.R
 import com.benyamin.quill.data.messaging.ThreadFilter
+import com.benyamin.quill.data.messaging.ThreadSummary
 import com.benyamin.quill.ui.components.ButtonShape
 import com.benyamin.quill.ui.components.LabelStyle
+import com.benyamin.quill.ui.messages.components.DeleteDialog
 import com.benyamin.quill.ui.messages.components.FilterChips
 import com.benyamin.quill.ui.messages.components.ThreadRow
 import com.benyamin.quill.ui.theme.MonoFamily
@@ -64,9 +69,13 @@ fun MessagesScreen(
     onCloseSearch: () -> Unit,
     onMore: () -> Unit,
     onEvent: (MessagesEvent) -> Unit,
+    onBlock: (ThreadSummary) -> Unit = {},
+    onUnblock: (ThreadSummary) -> Unit = {},
+    onDelete: (ThreadSummary) -> Unit = {},
     modifier: Modifier = Modifier,
     now: Long = System.currentTimeMillis(),
 ) {
+    var pendingDelete by remember { mutableStateOf<ThreadSummary?>(null) }
     Box(
         modifier
             .fillMaxSize()
@@ -128,6 +137,9 @@ fun MessagesScreen(
                                 thread = thread,
                                 now = now,
                                 onClick = { onEvent(MessagesEvent.OpenThread(thread.threadId)) },
+                                onBlock = { onBlock(thread) },
+                                onDelete = { pendingDelete = thread },
+                                onUnblock = { onUnblock(thread) },
                             )
                         }
                     }

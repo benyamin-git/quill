@@ -1,5 +1,6 @@
 package com.benyamin.quill.ui.messages.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +47,9 @@ fun ThreadRow(
     thread: ThreadSummary,
     now: Long,
     onClick: () -> Unit,
+    onBlock: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+    onUnblock: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val title = thread.displayName?.takeIf { it.isNotBlank() } ?: thread.address
@@ -71,13 +76,22 @@ fun ThreadRow(
                     .border(1.dp, QuillColors.Line, AvatarShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    initial,
-                    fontFamily = persianFamily(initial),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = QuillColors.Text2,
-                )
+                if (thread.blocked) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_block),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = QuillColors.Text2,
+                    )
+                } else {
+                    Text(
+                        initial,
+                        fontFamily = persianFamily(initial),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = QuillColors.Text2,
+                    )
+                }
             }
             Column(Modifier.weight(1f)) {
                 Row(
@@ -146,11 +160,96 @@ fun ThreadRow(
                 }
             }
         }
+        when {
+            thread.blocked && onUnblock != null -> Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 60.dp, end = 16.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MiniAction(
+                    icon = null,
+                    label = "Unblock",
+                    tag = unblockThreadTag(thread.threadId),
+                    onClick = onUnblock,
+                )
+            }
+
+            !thread.blocked && thread.kind == ThreadKind.UNKNOWN &&
+                (onBlock != null || onDelete != null) -> Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 60.dp, end = 16.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (onBlock != null) {
+                    MiniAction(
+                        icon = R.drawable.ic_block,
+                        label = "Block",
+                        tag = blockThreadTag(thread.threadId),
+                        onClick = onBlock,
+                    )
+                }
+                if (onDelete != null) {
+                    MiniAction(
+                        icon = R.drawable.ic_trash,
+                        label = "Delete",
+                        tag = deleteThreadTag(thread.threadId),
+                        danger = true,
+                        onClick = onDelete,
+                    )
+                }
+            }
+        }
         HorizontalDivider(color = QuillColors.LineSoft)
     }
 }
 
+@Composable
+private fun MiniAction(
+    @DrawableRes icon: Int?,
+    label: String,
+    tag: String,
+    danger: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val color = if (danger) QuillColors.Loss else QuillColors.TextBody
+    Row(
+        Modifier
+            .height(32.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .border(1.dp, QuillColors.Line, RoundedCornerShape(6.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag(tag)
+            .padding(horizontal = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = color,
+            )
+        }
+        Text(
+            label,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.Medium,
+            color = color,
+        )
+    }
+}
+
 fun unreadDotTag(threadId: Long): String = "thread-unread-$threadId"
+
+fun blockThreadTag(threadId: Long): String = "thread-block-$threadId"
+
+fun deleteThreadTag(threadId: Long): String = "thread-delete-$threadId"
+
+fun unblockThreadTag(threadId: Long): String = "thread-unblock-$threadId"
 
 fun threadTag(threadId: Long): String = "thread-$threadId"
 

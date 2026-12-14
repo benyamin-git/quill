@@ -132,6 +132,10 @@ class AndroidNotifier(
         post(messageNotificationId(address), notification)
     }
 
+    override suspend fun cancelMessage(address: String) {
+        NotificationManagerCompat.from(context).cancel(messageNotificationId(address))
+    }
+
     private fun codeCompact(code: LatestCode): RemoteViews =
         RemoteViews(context.packageName, R.layout.notification_code_compact).apply {
             setTextViewText(R.id.notification_code_value, code.code)
