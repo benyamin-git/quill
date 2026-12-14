@@ -77,10 +77,11 @@ class ActionsTest {
         messages: List<MessageRow> = listOf(message(1)),
         blocked: Boolean = false,
         isContact: Boolean = true,
+        address: String = "+15550001111",
     ) = ConversationUiState(
         threadId = 42L,
-        address = "+15550001111",
-        title = if (isContact) "Sara Nolan" else "+15550001111",
+        address = address,
+        title = if (isContact) "Sara Nolan" else address,
         messages = messages,
         page = 1,
         canLoadEarlier = false,
@@ -246,6 +247,33 @@ class ActionsTest {
         compose.onNodeWithTag(THREAD_ACTION_ADD_CONTACT).performClick()
 
         assertEquals("+15550001111", added)
+    }
+
+    @Test
+    fun shortNumberConversationOffersAddToContacts() {
+        var added = ""
+        compose.setContent {
+            QuillTheme {
+                ConversationScreen(
+                    state = state(isContact = false, address = "3000 1234"),
+                    now = now,
+                    onBack = {},
+                    onCall = {},
+                    onAddContact = { added = it },
+                    onDraft = {},
+                    onSend = {},
+                    onRetry = {},
+                    onLoadEarlier = {},
+                    onSelectSub = {},
+                    onCopyCode = {},
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Conversation options").performClick()
+        compose.onNodeWithTag(THREAD_ACTION_ADD_CONTACT).assertIsDisplayed().performClick()
+
+        assertEquals("3000 1234", added)
     }
 
     @Test
