@@ -4,7 +4,12 @@ import com.benyamin.quill.data.model.CodeParse
 
 object CodeParser {
     private val codeRegex = Regex("""(?<![0-9,\-/])[0-9]{4,8}(?![0-9,\-/])""")
-    private val codeKeywords = listOf("رمز", "کد", "پین")
+    private val codeKeywords = listOf(
+        "رمز", "کد", "پین", "کد تایید", "کد ورود",
+        "code", "otp", "pin", "passcode", "verification code", "security code",
+    ).map { keyword ->
+        Regex("""(?<!\p{L})${Regex.escape(keyword)}(?!\p{L})""", RegexOption.IGNORE_CASE)
+    }
     private val merchantLabel = Regex("""(?:^|\s)(?:پذیرنده|فروشگاه|خرید از|شرح)\s*:?\s*(.+)$""")
     private val trailingTimestamp = Regex("""[\d۰-۹٠-٩]{4}-[\d۰-۹٠-٩]{2}:[\d۰-۹٠-٩]{2}\s*$""")
     private val numericOnly = Regex("""[+\-\u2212]?[0-9۰-۹٠-٩,]+(?:\s*(?:ریال|تومان))?""")
@@ -23,15 +28,18 @@ object CodeParser {
     }
 
     private fun findCode(line: String): String? {
-        for (keyword in codeKeywords) {
-            val at = line.indexOf(keyword)
-            if (at < 0) continue
-            val window = line.substring(at + keyword.length).take(40)
-            val code = codeRegex.find(window)?.value
-            if (code != null) return code
+        for (match in codeRegex.findAll(line)) {
+            val start = match.range.first
+            val end = match.range.last + 1
+            val before = line.substring((start - 40).coerceAtLeast(0), start)
+            val after = line.substring(end, (end + 40).coerceAtMost(line.length))
+            if (hasKeyword(before) || hasKeyword(after)) return match.value
         }
         return null
     }
+
+    private fun hasKeyword(text: String): Boolean =
+        codeKeywords.any { it.containsMatchIn(text) }
 
     private fun findMerchant(rawLines: List<String>): String? {
         for (raw in rawLines) {

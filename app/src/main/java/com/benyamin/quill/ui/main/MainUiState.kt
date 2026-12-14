@@ -17,6 +17,7 @@ data class MessageUi(
 
 data class CodeUi(
     val code: String,
+    val bankLabel: String,
     val merchant: String?,
     val amountRial: Long?,
     val occurredAt: Long,

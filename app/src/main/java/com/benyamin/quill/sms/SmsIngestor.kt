@@ -1,7 +1,9 @@
 package com.benyamin.quill.sms
 
 import com.benyamin.quill.data.contacts.ContactLookup
+import com.benyamin.quill.data.contacts.PhoneNumbers
 import com.benyamin.quill.data.model.BalanceEvent
+import com.benyamin.quill.data.model.CodeParse
 import com.benyamin.quill.data.model.IngestResult
 import com.benyamin.quill.data.model.LatestCode
 import com.benyamin.quill.data.model.NewBalance
@@ -40,6 +42,10 @@ class SmsIngestor(
         }
 
         val name = contacts.nameFor(address)
+        val parsed = CodeParser.parse(body)
+        if (name != null && parsed != null) {
+            storeUniversalCode(address, name, parsed, occurredAt, hash, notify)
+        }
         if (name != null) {
             val id = messages.insert(NewMessage(address, name, body, occurredAt, hash))
             if (id != -1L) {
@@ -47,22 +53,54 @@ class SmsIngestor(
                 if (notify) notifier.message(address, name, body, occurredAt)
                 revision()
             }
-            return IngestResult.CONTACT
+            return if (parsed != null) IngestResult.CODE else IngestResult.CONTACT
         }
 
-        if (!BankTemplate.matches(body)) return IngestResult.IGNORED
-        senders.insert(
-            NewSender(
-                address = address,
-                label = BankTemplate.LABEL,
-                bankId = BankTemplate.BANK_ID,
-                bankLabel = BankTemplate.LABEL,
-                source = SenderSource.DISCOVERED,
+        if (BankTemplate.matches(body)) {
+            senders.insert(
+                NewSender(
+                    address = address,
+                    label = BankTemplate.LABEL,
+                    bankId = BankTemplate.BANK_ID,
+                    bankLabel = BankTemplate.LABEL,
+                    source = SenderSource.DISCOVERED,
+                ),
+            )
+            return ingestBank(
+                BankTemplate.BANK_ID, BankTemplate.LABEL, address, body, occurredAt, hash, notify,
+            )
+        }
+
+        if (parsed != null) {
+            storeUniversalCode(address, address, parsed, occurredAt, hash, notify)
+            return IngestResult.CODE
+        }
+        return IngestResult.IGNORED
+    }
+
+    /** A code from any sender; the label is the contact name, sender ID or number. */
+    private suspend fun storeUniversalCode(
+        address: String,
+        label: String,
+        parsed: CodeParse,
+        occurredAt: Long,
+        hash: String,
+        notify: Boolean,
+    ) {
+        val bankId = "otp:" + PhoneNumbers.normalize(address)
+        codes.replace(
+            NewCode(
+                bankId, label, parsed.code, parsed.merchant, parsed.amountRial, occurredAt, hash,
             ),
         )
-        return ingestBank(
-            BankTemplate.BANK_ID, BankTemplate.LABEL, address, body, occurredAt, hash, notify,
-        )
+        if (notify) {
+            notifier.code(
+                LatestCode(
+                    bankId, label, parsed.code, parsed.merchant, parsed.amountRial, occurredAt,
+                ),
+            )
+        }
+        revision()
     }
 
     private suspend fun ingestBank(

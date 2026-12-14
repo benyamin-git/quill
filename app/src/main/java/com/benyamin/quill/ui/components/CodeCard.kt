@@ -76,7 +76,7 @@ fun CodeCard(
                     },
                 )
                 .semantics {
-                    if (code != null) contentDescription = "Copy bank code ${code.code}"
+                    if (code != null) contentDescription = "Copy code ${code.code}"
                 }
                 .padding(16.dp),
         ) {
@@ -130,7 +130,19 @@ fun CodeCard(
                     Text("No code yet", fontSize = 12.sp, color = QuillColors.Text2)
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        code.merchant?.let {
+                        Text(
+                            code.bankLabel,
+                            fontFamily = if (code.bankLabel.any { it in '\u0600'..'\u06FF' }) {
+                                PersianFamily
+                            } else {
+                                null
+                            },
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = QuillColors.Text2,
+                        )
+                        code.merchant?.takeIf { it.isNotBlank() }?.let {
+                            Text(" · ", fontSize = 12.sp, color = QuillColors.Text2)
                             Text(
                                 it,
                                 fontFamily = PersianFamily,
@@ -141,7 +153,7 @@ fun CodeCard(
                         }
                         code.amountRial?.let {
                             Text(
-                                (if (code.merchant == null) "" else " · ") + formatT(it),
+                                " · " + formatT(it),
                                 fontSize = 12.sp,
                                 color = QuillColors.Text2,
                             )

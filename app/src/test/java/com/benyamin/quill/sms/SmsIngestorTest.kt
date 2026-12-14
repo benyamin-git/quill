@@ -228,4 +228,51 @@ class SmsIngestorTest {
         assertEquals(IngestResult.IGNORED, result)
         assertEquals(0, senders.items.size)
     }
+
+    @Test
+    fun `a saved contact code stores the code and the message`() = runBlocking {
+        ingestor = SmsIngestor(
+            senders, balances, messages, codes, charges,
+            FakeContacts(mapOf("0912" to "Ada")), notifier,
+        ) { revisions++ }
+
+        val result = ingestor.ingest("0912", "Your code is 445566", now, notify = true)
+
+        assertEquals(IngestResult.CODE, result)
+        assertEquals("445566", codes.latestCode?.code)
+        assertEquals("Ada", codes.latestCode?.bankLabel)
+        assertEquals("otp:0912", codes.latestCode?.bankId)
+        assertEquals(1, messages.count())
+        assertEquals(1, notifier.codes.size)
+        assertEquals(1, notifier.messages.size)
+        assertEquals(0, senders.items.size)
+    }
+
+    @Test
+    fun `an unknown sender code stores no sender and no message`() = runBlocking {
+        val result = ingestor.ingest(
+            "2000", "Your verification code is 998877", now, notify = true,
+        )
+
+        assertEquals(IngestResult.CODE, result)
+        assertEquals("998877", codes.latestCode?.code)
+        assertEquals("2000", codes.latestCode?.bankLabel)
+        assertEquals("otp:2000", codes.latestCode?.bankId)
+        assertEquals(0, senders.items.size)
+        assertEquals(0, messages.count())
+        assertEquals(1, notifier.codes.size)
+        assertEquals(0, notifier.messages.size + notifier.balances.size)
+    }
+
+    @Test
+    fun `an alphanumeric sender id is the code source`() = runBlocking {
+        val result = ingestor.ingest("DIGIKALA", "کد ورود شما 4567", now, notify = true)
+
+        assertEquals(IngestResult.CODE, result)
+        assertEquals("4567", codes.latestCode?.code)
+        assertEquals("DIGIKALA", codes.latestCode?.bankLabel)
+        assertEquals("otp:digikala", codes.latestCode?.bankId)
+        assertEquals(0, senders.items.size)
+        assertEquals(1, notifier.codes.size)
+    }
 }

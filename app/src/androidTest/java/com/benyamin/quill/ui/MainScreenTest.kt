@@ -39,7 +39,7 @@ class MainScreenTest {
     private fun state(
         messageCount: Int = 8,
         shown: Int = 8,
-        code: CodeUi? = CodeUi("0162622", "اسنپ", 2_360_000, now - 120_000),
+        code: CodeUi? = CodeUi("0162622", "Bank Melli", "اسنپ", 2_360_000, now - 120_000),
         withBalance: Boolean = true,
     ) = MainUiState(
         balances = if (withBalance) {

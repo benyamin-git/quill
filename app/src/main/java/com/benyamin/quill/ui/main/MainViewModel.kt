@@ -59,7 +59,7 @@ class MainViewModel(private val repository: QuillRepository) : ViewModel() {
                 )
             }
             val code = repository.latestCode()?.let {
-                CodeUi(it.code, it.merchant, it.amountRial, it.occurredAt)
+                CodeUi(it.code, it.bankLabel, it.merchant, it.amountRial, it.occurredAt)
             }
             _state.value = MainUiState(
                 balances = balances,
