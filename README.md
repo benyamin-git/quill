@@ -14,7 +14,7 @@ no `INTERNET` permission.
 
 | Platform | Download |
 | --- | --- |
-| Android 16+ | [Quill-v0.3.0.apk](https://github.com/benyamin-git/quill/releases/download/v0.3.0/Quill-v0.3.0.apk) · [SHA-256](https://github.com/benyamin-git/quill/releases/download/v0.3.0/Quill-v0.3.0.apk.sha256) |
+| Android 16+ | [Quill-v0.3.1.apk](https://github.com/benyamin-git/quill/releases/download/v0.3.1/Quill-v0.3.1.apk) · [SHA-256](https://github.com/benyamin-git/quill/releases/download/v0.3.1/Quill-v0.3.1.apk.sha256) |
 
 Quill is sideload-only; there is no Play Store or F-Droid build. All releases
 are on the [releases page](https://github.com/benyamin-git/quill/releases).
