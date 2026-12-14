@@ -9,6 +9,9 @@ interface MessagingStore {
     suspend fun deleteMessage(messageId: Long)
     suspend fun threadIdFor(address: String): Long?
     suspend fun ensureThread(address: String): Long
+
+    /** Newest inbound messages from saved-contact threads, capped at [limit]. */
+    suspend fun contactMessages(limit: Int = 100): List<ContactMessageRow>
 }
 
 fun interface BlockedLookup {

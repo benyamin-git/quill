@@ -7,7 +7,6 @@ import com.benyamin.quill.data.model.BalanceKind
 import com.benyamin.quill.data.model.NewBalance
 import com.benyamin.quill.data.model.NewCharge
 import com.benyamin.quill.data.model.NewCode
-import com.benyamin.quill.data.model.NewMessage
 import com.benyamin.quill.data.model.NewSender
 import com.benyamin.quill.data.model.SenderSource
 import kotlinx.coroutines.runBlocking
@@ -25,7 +24,6 @@ class QuillDatabaseTest {
     private lateinit var db: QuillDatabase
     private lateinit var senders: SenderDao
     private lateinit var balances: BalanceDao
-    private lateinit var messages: MessageDao
     private lateinit var codes: CodeDao
     private lateinit var charges: ChargeDao
 
@@ -34,7 +32,6 @@ class QuillDatabaseTest {
         db = QuillDatabase(ApplicationProvider.getApplicationContext<Context>(), null)
         senders = SenderDao(db)
         balances = BalanceDao(db)
-        messages = MessageDao(db)
         codes = CodeDao(db)
         charges = ChargeDao(db)
     }
@@ -67,14 +64,6 @@ class QuillDatabaseTest {
         account = null,
         occurredAt = at,
         sender = "9830",
-        rawHash = hash,
-    )
-
-    private fun message(hash: String, at: Long) = NewMessage(
-        address = "0912",
-        name = "Ada",
-        body = "body $at",
-        occurredAt = at,
         rawHash = hash,
     )
 
@@ -142,18 +131,6 @@ class QuillDatabaseTest {
     }
 
     @Test
-    fun messagePruneKeepsNewest100() = runBlocking {
-        repeat(105) { i -> messages.insert(message("m$i", i.toLong())) }
-
-        messages.prune(100)
-
-        val newest = messages.newest(200)
-        assertEquals(100, messages.count())
-        assertEquals(104L, newest.first().occurredAt)
-        assertEquals(5L, newest.last().occurredAt)
-    }
-
-    @Test
     fun codeAlwaysKeepsOnlyTheLatest() = runBlocking {
         codes.replace(code("1111", 100))
         codes.replace(code("2222", 200))
@@ -192,13 +169,11 @@ class QuillDatabaseTest {
     fun clearHistoryKeepsSendersAndTheCode() = runBlocking {
         senders.insert(sender("9830"))
         balances.insert(balance("h1", 100))
-        messages.insert(message("m1", 100))
         codes.replace(code("0162622", 100))
 
         db.clearHistory()
 
         assertEquals(0, balances.count())
-        assertEquals(0, messages.count())
         assertEquals(1, senders.all().size)
         assertNotNull(codes.latest())
     }
@@ -233,13 +208,32 @@ class QuillDatabaseTest {
     }
 
     @Test
-    fun versionOneUpgradesToVersionTwoKeepingRows() {
+    fun versionOneUpgradesToVersionThreeKeepingBankRowsAndDroppingMessages() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "quill-migration-test.db"
         context.deleteDatabase(name)
         val first = QuillDatabase(context, name)
-        runBlocking { SenderDao(first).insert(sender("9830")) }
+        runBlocking {
+            SenderDao(first).insert(sender("9830"))
+            BalanceDao(first).insert(balance("h1", 100))
+        }
         first.writableDatabase.apply {
+            execSQL(
+                """"
+                CREATE TABLE messages (
+                  id INTEGER PRIMARY KEY AUTOINCREMENT,
+                  address TEXT NOT NULL,
+                  name TEXT NOT NULL,
+                  body TEXT NOT NULL,
+                  occurred_at INTEGER NOT NULL,
+                  raw_hash TEXT NOT NULL UNIQUE
+                )
+                """.trimIndent(),
+            )
+            execSQL(
+                "INSERT INTO messages (address, name, body, occurred_at, raw_hash) " +
+                    "VALUES ('0912', 'Ada', 'body', 100, 'm1')",
+            )
             execSQL("DROP TABLE blocked_senders")
             execSQL("DROP TABLE thread_sims")
             version = 1
@@ -248,8 +242,18 @@ class QuillDatabaseTest {
 
         val upgraded = QuillDatabase(context, name)
         try {
-            assertEquals(2, upgraded.readableDatabase.version)
+            assertEquals(3, upgraded.readableDatabase.version)
             assertEquals(1, runBlocking { SenderDao(upgraded).all().size })
+            assertEquals(1, runBlocking { BalanceDao(upgraded).count() })
+            upgraded.readableDatabase.query(
+                "sqlite_master",
+                arrayOf("name"),
+                "type = 'table' AND name = 'messages'",
+                null,
+                null,
+                null,
+                null,
+            ).use { assertEquals(0, it.count) }
             val blocked = BlockedSenderDao(upgraded)
             runBlocking {
                 blocked.block("+989121234567", "Sara")

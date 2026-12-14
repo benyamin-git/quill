@@ -204,6 +204,69 @@ class ProviderMessagingStore(
         Telephony.Threads.getOrCreateThreadId(context, address)
     }
 
+    override suspend fun contactMessages(limit: Int): List<ContactMessageRow> =
+        withContext(Dispatchers.IO) {
+            try {
+                val threadIds = threads(ThreadFilter.CONTACTS, null)
+                    .filter { it.kind == ThreadKind.CONTACT }
+                    .map { it.threadId }
+                if (threadIds.isEmpty()) return@withContext emptyList()
+                val capped = limit.coerceIn(1, 100)
+                val args = Bundle().apply {
+                    putString(
+                        ContentResolver.QUERY_ARG_SQL_SELECTION,
+                        "${Telephony.Sms.THREAD_ID} IN (" +
+                            threadIds.joinToString(",") { "?" } + ") AND " +
+                            "${Telephony.Sms.TYPE} = ?",
+                    )
+                    putStringArray(
+                        ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,
+                        (threadIds.map { it.toString() } +
+                            Telephony.Sms.MESSAGE_TYPE_INBOX.toString()).toTypedArray(),
+                    )
+                    putString(
+                        ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
+                        "${Telephony.Sms.DATE} DESC, ${Telephony.Sms._ID} DESC",
+                    )
+                    putInt(ContentResolver.QUERY_ARG_LIMIT, capped)
+                }
+                resolver.query(
+                    Telephony.Sms.CONTENT_URI,
+                    CONTACT_MESSAGE_COLUMNS,
+                    args,
+                    null,
+                )?.use { cursor ->
+                    buildList {
+                        while (cursor.moveToNext()) {
+                            val address = cursor.getString(
+                                cursor.getColumnIndexOrThrow(Telephony.Sms.ADDRESS),
+                            ).orEmpty()
+                            if (address.isBlank() || blocked.isBlocked(address)) continue
+                            val name = contacts.nameFor(address)?.takeIf { it.isNotBlank() }
+                                ?: continue
+                            add(
+                                ContactMessageRow(
+                                    id = cursor.getLong(
+                                        cursor.getColumnIndexOrThrow(Telephony.Sms._ID),
+                                    ),
+                                    address = address,
+                                    name = name,
+                                    body = cursor.getString(
+                                        cursor.getColumnIndexOrThrow(Telephony.Sms.BODY),
+                                    ).orEmpty(),
+                                    date = cursor.getLong(
+                                        cursor.getColumnIndexOrThrow(Telephony.Sms.DATE),
+                                    ),
+                                ),
+                            )
+                        }
+                    }
+                }.orEmpty()
+            } catch (_: SecurityException) {
+                emptyList()
+            }
+        }
+
     private fun readThreads(): List<RawThread> {
         val addresses = canonicalAddresses()
         return resolver.query(
@@ -319,6 +382,13 @@ class ProviderMessagingStore(
             Telephony.Sms.TYPE,
             Telephony.Sms.READ,
             Telephony.Sms.STATUS,
+        )
+
+        val CONTACT_MESSAGE_COLUMNS = arrayOf(
+            Telephony.Sms._ID,
+            Telephony.Sms.ADDRESS,
+            Telephony.Sms.BODY,
+            Telephony.Sms.DATE,
         )
     }
 }

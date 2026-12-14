@@ -53,26 +53,10 @@ data class BankBalance(
     val occurredAt: Long,
 )
 
-data class ContactMessage(
-    val id: Long,
-    val address: String,
-    val name: String,
-    val body: String,
-    val occurredAt: Long,
-)
-
 data class BlockedSender(
     val address: String,
     val label: String?,
     val createdAt: Long,
-)
-
-data class NewMessage(
-    val address: String,
-    val name: String,
-    val body: String,
-    val occurredAt: Long,
-    val rawHash: String,
 )
 
 data class LatestCode(

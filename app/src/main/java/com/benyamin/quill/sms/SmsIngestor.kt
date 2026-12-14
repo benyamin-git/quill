@@ -9,20 +9,17 @@ import com.benyamin.quill.data.model.LatestCode
 import com.benyamin.quill.data.model.NewBalance
 import com.benyamin.quill.data.model.NewCharge
 import com.benyamin.quill.data.model.NewCode
-import com.benyamin.quill.data.model.NewMessage
 import com.benyamin.quill.data.model.NewSender
 import com.benyamin.quill.data.model.SenderSource
 import com.benyamin.quill.data.store.BalanceStore
 import com.benyamin.quill.data.store.ChargeStore
 import com.benyamin.quill.data.store.CodeStore
-import com.benyamin.quill.data.store.MessageStore
 import com.benyamin.quill.data.store.SenderStore
 import com.benyamin.quill.notify.Notifier
 
 class SmsIngestor(
     private val senders: SenderStore,
     private val balances: BalanceStore,
-    private val messages: MessageStore,
     private val codes: CodeStore,
     private val charges: ChargeStore,
     private val contacts: ContactLookup,
@@ -47,12 +44,9 @@ class SmsIngestor(
             storeUniversalCode(address, name, parsed, occurredAt, hash, notify)
         }
         if (name != null) {
-            val id = messages.insert(NewMessage(address, name, body, occurredAt, hash))
-            if (id != -1L) {
-                messages.prune(100)
-                // Delivery receivers post the card; this path owns bank data.
-                revision()
-            }
+            // The provider owns the message; this path only refreshes Home on
+            // a live delivery. Backfill does not need a reload.
+            if (parsed == null && notify) revision()
             return if (parsed != null) IngestResult.CODE else IngestResult.CONTACT
         }
 

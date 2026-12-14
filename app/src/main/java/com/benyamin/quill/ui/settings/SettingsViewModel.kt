@@ -30,7 +30,6 @@ data class SettingsUiState(
     val balanceNotifications: Boolean = true,
     val messageNotifications: Boolean = true,
     val balanceCount: Int = 0,
-    val messageCount: Int = 0,
 )
 
 class SettingsViewModel(
@@ -96,12 +95,10 @@ class SettingsViewModel(
     private suspend fun load() = withContext(Dispatchers.IO) {
         val senders = repository.senders()
         val balanceCount = repository.balanceCount()
-        val messageCount = repository.messageCount()
         _state.update {
             it.copy(
                 senders = senders,
                 balanceCount = balanceCount,
-                messageCount = messageCount,
             )
         }
     }

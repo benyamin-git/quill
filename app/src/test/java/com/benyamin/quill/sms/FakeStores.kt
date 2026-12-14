@@ -3,18 +3,15 @@ package com.benyamin.quill.sms
 import com.benyamin.quill.data.model.BalanceEvent
 import com.benyamin.quill.data.model.BankBalance
 import com.benyamin.quill.data.model.Charge
-import com.benyamin.quill.data.model.ContactMessage
 import com.benyamin.quill.data.model.LatestCode
 import com.benyamin.quill.data.model.NewBalance
 import com.benyamin.quill.data.model.NewCharge
 import com.benyamin.quill.data.model.NewCode
-import com.benyamin.quill.data.model.NewMessage
 import com.benyamin.quill.data.model.NewSender
 import com.benyamin.quill.data.model.Sender
 import com.benyamin.quill.data.store.BalanceStore
 import com.benyamin.quill.data.store.ChargeStore
 import com.benyamin.quill.data.store.CodeStore
-import com.benyamin.quill.data.store.MessageStore
 import com.benyamin.quill.data.store.SenderStore
 
 class FakeSenderStore : SenderStore {
@@ -74,26 +71,6 @@ class FakeBalanceStore : BalanceStore {
         val keep = items.sortedByDescending { it.occurredAt }.take(maxRows).map { it.id }.toSet()
         items.removeAll { it.id !in keep }
     }
-}
-
-class FakeMessageStore : MessageStore {
-    val items = mutableListOf<ContactMessage>()
-    private val hashes = mutableSetOf<String>()
-    private var nextId = 1L
-
-    override suspend fun insert(message: NewMessage): Long {
-        if (!hashes.add(message.rawHash)) return -1
-        val id = nextId++
-        items += ContactMessage(id, message.address, message.name, message.body, message.occurredAt)
-        return id
-    }
-
-    override suspend fun newest(limit: Int): List<ContactMessage> =
-        items.sortedByDescending { it.occurredAt }.take(limit)
-
-    override suspend fun count(): Int = items.size
-
-    override suspend fun prune(maxRows: Int) = Unit
 }
 
 class FakeCodeStore : CodeStore {

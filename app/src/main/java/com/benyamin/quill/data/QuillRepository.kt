@@ -5,7 +5,6 @@ import com.benyamin.quill.data.db.QuillDatabase
 import com.benyamin.quill.data.model.BalanceEvent
 import com.benyamin.quill.data.model.BankBalance
 import com.benyamin.quill.data.model.BlockedSender
-import com.benyamin.quill.data.model.ContactMessage
 import com.benyamin.quill.data.model.LatestCode
 import com.benyamin.quill.data.model.NewSender
 import com.benyamin.quill.data.model.Sender
@@ -13,7 +12,6 @@ import com.benyamin.quill.data.model.SenderSource
 import com.benyamin.quill.data.store.BalanceStore
 import com.benyamin.quill.data.store.BlockedSenderStore
 import com.benyamin.quill.data.store.CodeStore
-import com.benyamin.quill.data.store.MessageStore
 import com.benyamin.quill.data.store.SenderStore
 import com.benyamin.quill.data.store.ThreadSimStore
 import java.util.Locale
@@ -25,7 +23,6 @@ import kotlinx.coroutines.flow.update
 class QuillRepository(
     private val senders: SenderStore,
     private val balances: BalanceStore,
-    private val messages: MessageStore,
     private val codes: CodeStore,
     private val blocked: BlockedSenderStore,
     private val sims: ThreadSimStore,
@@ -40,8 +37,6 @@ class QuillRepository(
 
     suspend fun balances(): List<BankBalance> = balances.latestPerBank()
     suspend fun balanceCount(): Int = balances.count()
-    suspend fun messages(): List<ContactMessage> = messages.newest()
-    suspend fun messageCount(): Int = messages.count()
     suspend fun latestCode(): LatestCode? = codes.latest()
     suspend fun senders(): List<Sender> = senders.all()
     suspend fun history(bankId: String): List<BalanceEvent> = balances.history(bankId)

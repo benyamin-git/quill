@@ -16,7 +16,6 @@ import org.junit.Test
 class SmsIngestorTest {
     private lateinit var senders: FakeSenderStore
     private lateinit var balances: FakeBalanceStore
-    private lateinit var messages: FakeMessageStore
     private lateinit var codes: FakeCodeStore
     private lateinit var charges: FakeChargeStore
     private lateinit var notifier: FakeNotifier
@@ -33,13 +32,12 @@ class SmsIngestorTest {
     fun setUp() {
         senders = FakeSenderStore()
         balances = FakeBalanceStore()
-        messages = FakeMessageStore()
         codes = FakeCodeStore()
         charges = FakeChargeStore()
         notifier = FakeNotifier()
         revisions = 0
         ingestor = SmsIngestor(
-            senders, balances, messages, codes, charges, FakeContacts(),
+            senders, balances, codes, charges, FakeContacts(),
             notifier,
         ) { revisions++ }
     }
@@ -60,7 +58,6 @@ class SmsIngestorTest {
         assertEquals("0162622", codes.latestCode?.code)
         assertEquals(1, charges.items.size)
         assertEquals(0, balances.count())
-        assertEquals(0, messages.count())
         assertEquals(1, notifier.codes.size)
         assertEquals(0, notifier.balances.size + notifier.messages.size)
         assertEquals(1, revisions)
@@ -98,24 +95,23 @@ class SmsIngestorTest {
 
         assertEquals(IngestResult.IGNORED, result)
         assertEquals(0, senders.items.size)
-        assertEquals(0, messages.count())
         assertEquals(0, notifier.codes.size + notifier.balances.size + notifier.messages.size)
     }
 
     @Test
-    fun `stores a saved contact message`() = runBlocking {
+    fun `classifies a saved contact message without storing it`() = runBlocking {
         ingestor = SmsIngestor(
-            senders, balances, messages, codes, charges,
+            senders, balances, codes, charges,
             FakeContacts(mapOf("0912" to "Ada")), notifier,
         ) { revisions++ }
 
         val result = ingestor.ingest("0912", "see you soon", now, notify = true)
 
         assertEquals(IngestResult.CONTACT, result)
-        assertEquals("Ada", messages.items.single().name)
-        // Delivery receivers post the card, not the bank-data ingestor.
+        // The provider owns the row; delivery receivers post the card.
         assertEquals(0, notifier.messages.size)
         assertEquals(0, notifier.codes.size + notifier.balances.size)
+        assertEquals(1, revisions)
     }
 
     @Test
@@ -123,11 +119,10 @@ class SmsIngestorTest {
         val result = ingestor.ingest("0912", "see you soon", now, notify = true)
 
         assertEquals(IngestResult.IGNORED, result)
-        assertEquals(0, messages.count())
     }
 
     @Test
-    fun `duplicate delivery stores and notifies once`() = runBlocking {
+    fun `duplicate delivery stores bank rows once`() = runBlocking {
         addBankSender()
 
         ingestor.ingest("9830", otp, now, notify = true)
@@ -143,17 +138,15 @@ class SmsIngestorTest {
     fun `backfill stores rows without notifying`() = runBlocking {
         addBankSender()
         ingestor = SmsIngestor(
-            senders, balances, messages, codes, charges,
+            senders, balances, codes, charges,
             FakeContacts(mapOf("0912" to "Ada")), notifier,
         ) { revisions++ }
 
         ingestor.ingest("9830", otp, now, notify = false)
         ingestor.ingest("9830", confirmation, now + 60_000, notify = false)
-        ingestor.ingest("0912", "see you soon", now + 120_000, notify = false)
 
         assertEquals(1, balances.count())
         assertEquals(1, charges.items.size)
-        assertEquals(1, messages.count())
         assertEquals(0, notifier.codes.size + notifier.balances.size + notifier.messages.size)
     }
 
@@ -233,7 +226,7 @@ class SmsIngestorTest {
     @Test
     fun `a saved contact code stores the code and the message`() = runBlocking {
         ingestor = SmsIngestor(
-            senders, balances, messages, codes, charges,
+            senders, balances, codes, charges,
             FakeContacts(mapOf("0912" to "Ada")), notifier,
         ) { revisions++ }
 
@@ -243,7 +236,6 @@ class SmsIngestorTest {
         assertEquals("445566", codes.latestCode?.code)
         assertEquals("Ada", codes.latestCode?.bankLabel)
         assertEquals("otp:0912", codes.latestCode?.bankId)
-        assertEquals(1, messages.count())
         assertEquals(1, notifier.codes.size)
         assertEquals(0, notifier.messages.size)
         assertEquals(0, senders.items.size)
@@ -260,7 +252,6 @@ class SmsIngestorTest {
         assertEquals("2000", codes.latestCode?.bankLabel)
         assertEquals("otp:2000", codes.latestCode?.bankId)
         assertEquals(0, senders.items.size)
-        assertEquals(0, messages.count())
         assertEquals(1, notifier.codes.size)
         assertEquals(0, notifier.messages.size + notifier.balances.size)
     }

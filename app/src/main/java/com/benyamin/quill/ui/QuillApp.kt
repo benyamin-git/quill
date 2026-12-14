@@ -125,7 +125,7 @@ fun QuillApp(
                         }
                     }
                     val viewModel: MainViewModel = viewModel(
-                        factory = MainViewModel.Factory(container.repository),
+                        factory = MainViewModel.Factory(container.repository, container.messaging),
                     )
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     val now by viewModel.tick.collectAsStateWithLifecycle()
@@ -375,7 +375,6 @@ fun QuillApp(
                         balanceNotifications = ui.balanceNotifications,
                         messageNotifications = ui.messageNotifications,
                         balanceCount = ui.balanceCount,
-                        messageCount = ui.messageCount,
                         onBack = { nav.popBackStack() },
                         onAddSender = viewModel::addSender,
                         onRemoveSender = viewModel::removeSender,

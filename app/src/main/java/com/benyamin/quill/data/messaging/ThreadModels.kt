@@ -25,3 +25,12 @@ data class MessageRow(
     val read: Boolean,
     val status: Int,
 )
+
+/** One saved-contact inbox row for the Home feed, newest first. */
+data class ContactMessageRow(
+    val id: Long,
+    val address: String,
+    val name: String,
+    val body: String,
+    val date: Long,
+)

@@ -8,7 +8,6 @@ import com.benyamin.quill.data.db.BalanceDao
 import com.benyamin.quill.data.db.BlockedSenderDao
 import com.benyamin.quill.data.db.ChargeDao
 import com.benyamin.quill.data.db.CodeDao
-import com.benyamin.quill.data.db.MessageDao
 import com.benyamin.quill.data.db.QuillDatabase
 import com.benyamin.quill.data.db.SenderDao
 import com.benyamin.quill.data.db.ThreadSimDao
@@ -37,7 +36,6 @@ class AppContainer(context: Context) {
 
     val senders = SenderDao(database)
     val balances = BalanceDao(database)
-    val messages = MessageDao(database)
     val codes = CodeDao(database)
     val charges = ChargeDao(database)
     val blockedSenders = BlockedSenderDao(database)
@@ -56,11 +54,11 @@ class AppContainer(context: Context) {
     val openThread = MutableStateFlow<Long?>(null)
 
     val repository = QuillRepository(
-        senders, balances, messages, codes, blockedSenders, threadSims, database,
+        senders, balances, codes, blockedSenders, threadSims, database,
     )
     val notifier = AndroidNotifier(context, settings)
     val ingestor = SmsIngestor(
-        senders, balances, messages, codes, charges, contacts, notifier,
+        senders, balances, codes, charges, contacts, notifier,
         repository::bump,
     )
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

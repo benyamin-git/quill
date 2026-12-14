@@ -54,7 +54,6 @@ class SettingsScreenTest {
                     balanceNotifications = true,
                     messageNotifications = true,
                     balanceCount = 200,
-                    messageCount = 100,
                     onBack = onBack,
                     onAddSender = onAddSender,
                     onRemoveSender = onRemoveSender,
@@ -84,7 +83,7 @@ class SettingsScreenTest {
         compose.onNodeWithText("BankMelli").assertIsDisplayed()
         compose.onNodeWithText("9830").assertIsDisplayed()
         compose.onNodeWithText("All five granted").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("200 balances · 100 messages stored")
+        compose.onNodeWithText("200 balances stored")
             .performScrollTo()
             .assertIsDisplayed()
         compose.onNodeWithText("Quill ${BuildConfig.VERSION_NAME}").assertIsDisplayed()

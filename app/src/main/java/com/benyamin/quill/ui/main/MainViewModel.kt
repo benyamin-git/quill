@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.benyamin.quill.data.QuillRepository
+import com.benyamin.quill.data.messaging.MessagingStore
 import com.benyamin.quill.data.model.BalanceEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -14,7 +15,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class MainViewModel(private val repository: QuillRepository) : ViewModel() {
+class MainViewModel(
+    private val repository: QuillRepository,
+    private val messaging: MessagingStore,
+) : ViewModel() {
     private val _state = MutableStateFlow(MainUiState())
     val state: StateFlow<MainUiState> = _state.asStateFlow()
 
@@ -49,13 +53,13 @@ class MainViewModel(private val repository: QuillRepository) : ViewModel() {
             val balances = repository.balances().map {
                 BalanceUi(it.bankId, it.bankLabel, it.balanceRial, it.occurredAt)
             }
-            val messages = repository.messages().map {
+            val messages = messaging.contactMessages(100).map {
                 MessageUi(
                     id = it.id,
                     name = it.name,
                     initial = it.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                     body = it.body,
-                    occurredAt = it.occurredAt,
+                    occurredAt = it.date,
                 )
             }
             val code = repository.latestCode()?.let {
@@ -64,16 +68,19 @@ class MainViewModel(private val repository: QuillRepository) : ViewModel() {
             _state.value = MainUiState(
                 balances = balances,
                 messages = messages,
-                messageCount = repository.messageCount(),
+                messageCount = messages.size,
                 code = code,
                 loading = false,
             )
         }
     }
 
-    class Factory(private val repository: QuillRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val repository: QuillRepository,
+        private val messaging: MessagingStore,
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            MainViewModel(repository) as T
+            MainViewModel(repository, messaging) as T
     }
 }

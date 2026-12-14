@@ -6,6 +6,7 @@ import android.provider.Telephony
 import android.telephony.SmsManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.benyamin.quill.data.messaging.ContactMessageRow
 import com.benyamin.quill.data.messaging.MessageRow
 import com.benyamin.quill.data.messaging.MessagingStore
 import com.benyamin.quill.data.messaging.ThreadFilter
@@ -64,6 +65,7 @@ class SmsSenderTest {
         override suspend fun deleteMessage(messageId: Long) = Unit
         override suspend fun threadIdFor(address: String): Long? = null
         override suspend fun ensureThread(address: String): Long = 1L
+        override suspend fun contactMessages(limit: Int): List<ContactMessageRow> = emptyList()
     }
 
     private fun sender(blocked: Set<String> = emptySet()) = SmsSender(

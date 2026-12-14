@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 class QuillDatabase(context: Context, name: String? = "quill.db") :
-    SQLiteOpenHelper(context, name, null, 2) {
+    SQLiteOpenHelper(context, name, null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -42,19 +42,6 @@ class QuillDatabase(context: Context, name: String? = "quill.db") :
         db.execSQL("CREATE INDEX balances_bank_time ON balances(bank_id, occurred_at DESC)")
         db.execSQL(
             """
-            CREATE TABLE messages (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              address TEXT NOT NULL,
-              name TEXT NOT NULL,
-              body TEXT NOT NULL,
-              occurred_at INTEGER NOT NULL,
-              raw_hash TEXT NOT NULL UNIQUE
-            )
-            """.trimIndent(),
-        )
-        db.execSQL("CREATE INDEX messages_time ON messages(occurred_at DESC)")
-        db.execSQL(
-            """
             CREATE TABLE codes (
               id INTEGER PRIMARY KEY CHECK (id = 1),
               bank_id TEXT NOT NULL,
@@ -85,8 +72,9 @@ class QuillDatabase(context: Context, name: String? = "quill.db") :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Messages stay until Home reads the provider (v3); only add tables here.
         if (oldVersion < 2) createMessengerTables(db)
+        // v3: Home reads contact messages from the provider; drop the mirror.
+        if (oldVersion < 3) db.execSQL("DROP TABLE IF EXISTS messages")
     }
 
     private fun createMessengerTables(db: SQLiteDatabase) {
@@ -110,13 +98,12 @@ class QuillDatabase(context: Context, name: String? = "quill.db") :
         )
     }
 
-    /** Removes the timeline; senders, the latest code, and settings stay. */
+    /** Removes the balance timeline; senders, the latest code, and settings stay. */
     fun clearHistory() {
         val db = writableDatabase
         db.beginTransaction()
         try {
             db.delete("balances", null, null)
-            db.delete("messages", null, null)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()

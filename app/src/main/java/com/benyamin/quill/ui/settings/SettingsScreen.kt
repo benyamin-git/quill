@@ -64,7 +64,6 @@ fun SettingsScreen(
     balanceNotifications: Boolean,
     messageNotifications: Boolean,
     balanceCount: Int,
-    messageCount: Int,
     onBack: () -> Unit,
     onAddSender: suspend (label: String, address: String) -> Boolean,
     onRemoveSender: (Long) -> Unit,
@@ -169,7 +168,7 @@ fun SettingsScreen(
                 HorizontalDivider(color = QuillColors.LineSoft)
                 ActionRow(
                     title = "Clear history",
-                    subtitle = "$balanceCount balances · $messageCount messages stored",
+                    subtitle = "$balanceCount balances stored",
                     onClick = onClearHistory,
                 )
             }
