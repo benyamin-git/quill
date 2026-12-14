@@ -168,15 +168,12 @@ class ProviderMessagingStore(
             )?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getLong(0) else null
             } ?: return@withContext
+            // The provider's SMS read trigger flips the thread row to unread.
+            // Updating Telephony.Threads.CONTENT_URI would target the
+            // conversation-messages URI and clear READ on every row in the thread.
             resolver.update(
                 ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, newestId),
                 ContentValues().apply { put(Telephony.Sms.READ, 0) },
-                null,
-                null,
-            )
-            resolver.update(
-                ContentUris.withAppendedId(Telephony.Threads.CONTENT_URI, threadId),
-                ContentValues().apply { put(Telephony.Threads.READ, 0) },
                 null,
                 null,
             )
