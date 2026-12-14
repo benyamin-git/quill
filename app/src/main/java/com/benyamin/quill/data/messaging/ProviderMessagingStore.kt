@@ -1,0 +1,324 @@
+package com.benyamin.quill.data.messaging
+
+import android.content.ContentResolver
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Telephony
+import com.benyamin.quill.data.contacts.ContactLookup
+import com.benyamin.quill.data.contacts.PhoneNumbers
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Reads and writes the system Telephony provider: the single source of truth
+ * for threads, messages, timestamps and unread.
+ */
+class ProviderMessagingStore(
+    private val context: Context,
+    private val contacts: ContactLookup,
+    private val blocked: BlockedLookup = BlockedLookup { false },
+) : MessagingStore {
+    private val resolver: ContentResolver = context.contentResolver
+
+    override suspend fun threads(
+        filter: ThreadFilter,
+        query: String?,
+    ): List<ThreadSummary> = withContext(Dispatchers.IO) {
+        try {
+            val needle = query.orEmpty().trim()
+            val snippetIds = if (needle.isEmpty()) emptySet() else snippetMatchedIds(needle)
+            readThreads().mapNotNull { row ->
+                val address = row.address
+                if (address.isBlank()) return@mapNotNull null
+                val name = contacts.nameFor(address)
+                ThreadSummary(
+                    threadId = row.id,
+                    address = address,
+                    displayName = name,
+                    snippet = row.snippet,
+                    date = row.date,
+                    unread = row.read == 0,
+                    blocked = blocked.isBlocked(address),
+                    kind = ThreadClassifier.kindOf(
+                        address = address,
+                        contactName = name,
+                        isService = address.any { it.isLetter() },
+                    ),
+                )
+            }.filter { summary ->
+                filter.accepts(summary) &&
+                    (needle.isEmpty() ||
+                        summary.threadId in snippetIds ||
+                        summary.matches(needle))
+            }
+        } catch (_: SecurityException) {
+            emptyList()
+        }
+    }
+
+    override suspend fun messages(
+        threadId: Long,
+        page: Int,
+        pageSize: Int,
+    ): List<MessageRow> = withContext(Dispatchers.IO) {
+        try {
+            val limit = page.coerceAtLeast(1) * pageSize
+            val args = Bundle().apply {
+                putString(
+                    ContentResolver.QUERY_ARG_SQL_SELECTION,
+                    "${Telephony.Sms.THREAD_ID} = ?",
+                )
+                putStringArray(
+                    ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,
+                    arrayOf(threadId.toString()),
+                )
+                putString(
+                    ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
+                    "${Telephony.Sms.DATE} DESC, ${Telephony.Sms._ID} DESC",
+                )
+                putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
+            }
+            resolver.query(Telephony.Sms.CONTENT_URI, SMS_COLUMNS, args, null)?.use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        add(
+                            MessageRow(
+                                id = cursor.getLong(
+                                    cursor.getColumnIndexOrThrow(Telephony.Sms._ID),
+                                ),
+                                threadId = cursor.getLong(
+                                    cursor.getColumnIndexOrThrow(Telephony.Sms.THREAD_ID),
+                                ),
+                                address = cursor.getString(
+                                    cursor.getColumnIndexOrThrow(Telephony.Sms.ADDRESS),
+                                ).orEmpty(),
+                                body = cursor.getString(
+                                    cursor.getColumnIndexOrThrow(Telephony.Sms.BODY),
+                                ).orEmpty(),
+                                date = cursor.getLong(
+                                    cursor.getColumnIndexOrThrow(Telephony.Sms.DATE),
+                                ),
+                                type = cursor.getInt(
+                                    cursor.getColumnIndexOrThrow(Telephony.Sms.TYPE),
+                                ),
+                                read = cursor.getInt(
+                                    cursor.getColumnIndexOrThrow(Telephony.Sms.READ),
+                                ) != 0,
+                                status = cursor.getInt(
+                                    cursor.getColumnIndexOrThrow(Telephony.Sms.STATUS),
+                                ),
+                            ),
+                        )
+                    }
+                }
+            }.orEmpty()
+        } catch (_: SecurityException) {
+            emptyList()
+        }
+    }
+
+    override suspend fun markRead(threadId: Long) = withContext(Dispatchers.IO) {
+        try {
+            resolver.update(
+                Telephony.Sms.CONTENT_URI,
+                ContentValues().apply { put(Telephony.Sms.READ, 1) },
+                "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.READ} = 0",
+                arrayOf(threadId.toString()),
+            )
+            resolver.update(
+                ContentUris.withAppendedId(Telephony.Threads.CONTENT_URI, threadId),
+                ContentValues().apply { put(Telephony.Threads.READ, 1) },
+                null,
+                null,
+            )
+        } catch (_: SecurityException) {
+            Unit
+        }
+        Unit
+    }
+
+    override suspend fun unreadCount(): Int = withContext(Dispatchers.IO) {
+        try {
+            resolver.query(
+                Telephony.Threads.CONTENT_URI,
+                arrayOf(Telephony.Threads._ID),
+                "${Telephony.Threads.MESSAGE_COUNT} > 0 AND ${Telephony.Threads.READ} = 0",
+                null,
+                null,
+            )?.use { it.count } ?: 0
+        } catch (_: SecurityException) {
+            0
+        }
+    }
+
+    override suspend fun deleteThread(threadId: Long) = withContext(Dispatchers.IO) {
+        try {
+            resolver.delete(
+                ContentUris.withAppendedId(Telephony.Threads.CONTENT_URI, threadId),
+                null,
+                null,
+            )
+        } catch (_: SecurityException) {
+            Unit
+        }
+        Unit
+    }
+
+    override suspend fun deleteMessage(messageId: Long) = withContext(Dispatchers.IO) {
+        try {
+            resolver.delete(
+                ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, messageId),
+                null,
+                null,
+            )
+        } catch (_: SecurityException) {
+            Unit
+        }
+        Unit
+    }
+
+    override suspend fun threadIdFor(address: String): Long? = withContext(Dispatchers.IO) {
+        try {
+            val key = PhoneNumbers.normalize(address)
+            val canonicalId = canonicalAddresses().entries
+                .firstOrNull { (_, value) -> PhoneNumbers.normalize(value) == key }
+                ?.key ?: return@withContext null
+            resolver.query(
+                Telephony.Threads.CONTENT_URI,
+                arrayOf(Telephony.Threads._ID),
+                "${Telephony.Threads.RECIPIENT_IDS} = ?",
+                arrayOf(canonicalId.toString()),
+                "${Telephony.Threads.DATE} DESC",
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getLong(0) else null
+            }
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
+    override suspend fun ensureThread(address: String): Long = withContext(Dispatchers.IO) {
+        Telephony.Threads.getOrCreateThreadId(context, address)
+    }
+
+    private fun readThreads(): List<RawThread> {
+        val addresses = canonicalAddresses()
+        return resolver.query(
+            Telephony.Threads.CONTENT_URI,
+            THREAD_COLUMNS,
+            "${Telephony.Threads.MESSAGE_COUNT} > 0",
+            null,
+            "${Telephony.Threads.DATE} DESC",
+        )?.use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val recipientIds = cursor.getString(
+                        cursor.getColumnIndexOrThrow(Telephony.Threads.RECIPIENT_IDS),
+                    ).orEmpty()
+                    val address = recipientIds
+                        .split(' ')
+                        .mapNotNull { addresses[it.toLongOrNull()] }
+                        .joinToString(", ")
+                    add(
+                        RawThread(
+                            id = cursor.getLong(
+                                cursor.getColumnIndexOrThrow(Telephony.Threads._ID),
+                            ),
+                            address = address,
+                            snippet = cursor.getString(
+                                cursor.getColumnIndexOrThrow(Telephony.Threads.SNIPPET),
+                            ).orEmpty(),
+                            date = cursor.getLong(
+                                cursor.getColumnIndexOrThrow(Telephony.Threads.DATE),
+                            ),
+                            read = cursor.getInt(
+                                cursor.getColumnIndexOrThrow(Telephony.Threads.READ),
+                            ),
+                        ),
+                    )
+                }
+            }
+        }.orEmpty()
+    }
+
+    private fun snippetMatchedIds(needle: String): Set<Long> {
+        val escaped = needle
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        return resolver.query(
+            Telephony.Threads.CONTENT_URI,
+            arrayOf(Telephony.Threads._ID),
+            "${Telephony.Threads.MESSAGE_COUNT} > 0 AND " +
+                "${Telephony.Threads.SNIPPET} LIKE ? ESCAPE '\\'",
+            arrayOf("%$escaped%"),
+            null,
+        )?.use { cursor ->
+            buildSet {
+                while (cursor.moveToNext()) add(cursor.getLong(0))
+            }
+        }.orEmpty()
+    }
+
+    private fun canonicalAddresses(): Map<Long, String> =
+        resolver.query(
+            CANONICAL_ADDRESSES,
+            arrayOf("_id", "address"),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            buildMap {
+                while (cursor.moveToNext()) {
+                    val address = cursor.getString(1)
+                    if (!address.isNullOrBlank()) put(cursor.getLong(0), address)
+                }
+            }
+        }.orEmpty()
+
+    private fun ThreadFilter.accepts(summary: ThreadSummary): Boolean = when (this) {
+        ThreadFilter.ALL -> !summary.blocked
+        ThreadFilter.CONTACTS -> !summary.blocked && summary.kind != ThreadKind.UNKNOWN
+        ThreadFilter.UNKNOWN -> !summary.blocked && summary.kind == ThreadKind.UNKNOWN
+        ThreadFilter.BLOCKED -> summary.blocked
+    }
+
+    private fun ThreadSummary.matches(needle: String): Boolean =
+        snippet.contains(needle, ignoreCase = true) ||
+            displayName?.contains(needle, ignoreCase = true) == true ||
+            address.contains(needle, ignoreCase = true)
+
+    private data class RawThread(
+        val id: Long,
+        val address: String,
+        val snippet: String,
+        val date: Long,
+        val read: Int,
+    )
+
+    private companion object {
+        val CANONICAL_ADDRESSES: Uri = Uri.parse("content://mms-sms/canonical-addresses")
+
+        val THREAD_COLUMNS = arrayOf(
+            Telephony.Threads._ID,
+            Telephony.Threads.RECIPIENT_IDS,
+            Telephony.Threads.SNIPPET,
+            Telephony.Threads.DATE,
+            Telephony.Threads.READ,
+        )
+
+        val SMS_COLUMNS = arrayOf(
+            Telephony.Sms._ID,
+            Telephony.Sms.THREAD_ID,
+            Telephony.Sms.ADDRESS,
+            Telephony.Sms.BODY,
+            Telephony.Sms.DATE,
+            Telephony.Sms.TYPE,
+            Telephony.Sms.READ,
+            Telephony.Sms.STATUS,
+        )
+    }
+}

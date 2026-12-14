@@ -6,4 +6,10 @@ object PhoneNumbers {
         val digits = raw.filter { it in '0'..'9' }
         return if (digits.length >= 10) digits.takeLast(10) else null
     }
+
+    /** Blocklist and lookup key: last ten digits, else lowercased trimmed text. */
+    fun normalize(raw: String): String {
+        val trimmed = raw.trim()
+        return last10(trimmed) ?: trimmed.lowercase()
+    }
 }
