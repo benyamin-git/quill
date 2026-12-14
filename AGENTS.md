@@ -92,16 +92,16 @@ The app has no web server, port, or dashboard registration. Do not add one.
 
 ## Version scheme
 
-The release version defaults to `0.3.0` and is overridden with
+The release version defaults to `0.3.1` and is overridden with
 `-PquillVersion`:
 
 ```bash
-./gradlew :app:packageReleaseApk -PquillVersion=0.3.0
+./gradlew :app:packageReleaseApk -PquillVersion=0.3.1
 ```
 
 - Format: `MAJOR.MINOR.PATCH`; a leading `v` is stripped. Each part must be
   0–99.
-- `versionCode = MAJOR * 10000 + MINOR * 100 + PATCH`; `0.3.0` is `300`.
+- `versionCode = MAJOR * 10000 + MINOR * 100 + PATCH`; `0.3.1` is `301`.
 - `packageReleaseApk` depends on `assembleRelease` and copies the signed APK to
   `dist/Quill-v<version>.apk`. It fails if signing is not configured or the
   release APK is unsigned.
@@ -243,7 +243,7 @@ belong in conversations.
 cache, then calls `Backfiller.runIfNeeded()`. That ordering matters: contacts
 granted in the guide must be visible to the backfill in the same session.
 `Backfiller` reads the inbox oldest first through `SmsIngestor` with
-`notify = false`, then records `sms_backfill_done_v2`. If contacts access is
+`notify = false`, then records `sms_backfill_done_v3`. If contacts access is
 also present, it runs the same pass for contact names and records
 `contacts_backfill_done`.
 
@@ -377,13 +377,17 @@ Bump the SMS key or clear app data when a re-run is intended.
 - `QuillApp` owns one `QuillBottomBar` with Home, Messages, and Settings.
   Conversation, New message, and the guide hide it.
 - Home is unchanged: brand row, balance card, message section, pinned code
-  card. The code card stays pinned at the bottom, outside the scrolling list.
-  It shows the newest code by `occurred_at`, from any sender; its source line is
-  the bank label, else the contact name, else the sender ID or number.
+  card. The code card stays pinned at the bottom, outside the scrolling list,
+  12 dp clear of the bottom bar. It shows the newest code by `occurred_at`,
+  from any sender; its single-line source line is the bank label, else the
+  contact name, else the sender ID or number, and ellipsizes before the
+  `Tap to copy` hint.
 - Messages: searchable top bar, filter chips with counts, 64 dp rows, unread
   dot and tab dot, empty/no-match states, and a compose FAB. Unknown rows carry
-  inline Block and Delete. The thread sheet carries Call, Block sender, and
-  Delete conversation. Settings count rows navigate to
+  inline Block and Delete. The thread sheet carries Call, Add to contacts for
+  an unknown numeric sender, Block sender, and Delete conversation. Add to
+  contacts opens the system contact editor with the number prefilled; Quill
+  never requests `WRITE_CONTACTS`. Settings count rows navigate to
   `messages?filter=UNKNOWN|BLOCKED`.
 - The Messages destination takes an optional `filter` nav argument; the bottom
   bar matches tabs with `route.substringBefore('?')`.
@@ -430,9 +434,10 @@ Bump the SMS key or clear app data when a re-run is intended.
   processed. Re-ingesting the inbox repeats OTP charges, so `SmsIngestor` must
   still call `CodeDao.replace`; the DAO's upsert rejects older rows.
 - The SMS and contacts backfill flags live in DataStore
-  (`sms_backfill_done_v2`, `contacts_backfill_done`). The `_v2` key exists to
-  rescan installs that ran the v0.1.0 contacts pass and left an old code on the
-  card.
+  (`sms_backfill_done_v3`, `contacts_backfill_done`). The `_v3` key forces one
+  rescan so codes from unknown senders reach the card on installs that
+  backfilled before universal OTP parsing. Never bump it for a parser-only
+  change.
 - Use a mutable `PendingIntent` only for the Direct Reply RemoteInput. The
   clipboard and open intents must stay immutable.
 - Settings counts refresh on resume and on repository revision; do not compute
