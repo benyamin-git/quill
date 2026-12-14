@@ -47,6 +47,7 @@ data class ConversationUiState(
 class ConversationViewModel(
     private val threadId: Long,
     initialAddress: String,
+    initialDraft: String,
     private val context: Context,
     private val messaging: MessagingStore,
     private val contacts: ContactLookup,
@@ -63,6 +64,7 @@ class ConversationViewModel(
             threadId = threadId,
             address = initialAddress,
             title = initialAddress,
+            draft = initialDraft,
         ),
     )
     val state: StateFlow<ConversationUiState> = _state.asStateFlow()
@@ -266,6 +268,7 @@ class ConversationViewModel(
     class Factory(
         private val threadId: Long,
         private val initialAddress: String,
+        private val initialDraft: String,
         private val context: Context,
         private val messaging: MessagingStore,
         private val contacts: ContactLookup,
@@ -282,6 +285,7 @@ class ConversationViewModel(
             ConversationViewModel(
                 threadId,
                 initialAddress,
+                initialDraft,
                 context,
                 messaging,
                 contacts,

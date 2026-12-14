@@ -44,12 +44,16 @@ import com.benyamin.quill.ui.messages.ConversationViewModel
 import com.benyamin.quill.ui.messages.MessagesEvent
 import com.benyamin.quill.ui.messages.MessagesScreen
 import com.benyamin.quill.ui.messages.MessagesViewModel
+import com.benyamin.quill.ui.messages.NewMessageScreen
+import com.benyamin.quill.ui.messages.NewMessageViewModel
 import com.benyamin.quill.ui.settings.SettingsScreen
 import com.benyamin.quill.ui.settings.SettingsViewModel
 import com.benyamin.quill.ui.theme.QuillColors
 import com.benyamin.quill.ui.theme.QuillTheme
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 fun QuillApp(
@@ -71,6 +75,32 @@ fun QuillApp(
         val unread by produceState(0, route) {
             container.repository.revision.collect {
                 value = container.messaging.unreadCount()
+            }
+        }
+        val composeRequest by container.composeRequest.collectAsStateWithLifecycle()
+        LaunchedEffect(composeRequest, status.ready, bypassed) {
+            if (!status.ready && !bypassed) return@LaunchedEffect
+            val request = composeRequest ?: return@LaunchedEffect
+            container.composeRequest.value = null
+            val body = request.body.orEmpty()
+            if (request.address.isBlank()) {
+                nav.navigate("new-message?address=&body=${Uri.encode(body)}")
+            } else {
+                val threadId = withContext(Dispatchers.IO) {
+                    container.messaging.threadIdFor(request.address)
+                }
+                if (threadId != null) {
+                    nav.navigate(
+                        "conversation/$threadId" +
+                            "?address=${Uri.encode(request.address)}" +
+                            "&body=${Uri.encode(body)}",
+                    )
+                } else {
+                    nav.navigate(
+                        "new-message?address=${Uri.encode(request.address)}" +
+                            "&body=${Uri.encode(body)}",
+                    )
+                }
             }
         }
         Column(Modifier.fillMaxSize()) {
@@ -144,7 +174,8 @@ fun QuillApp(
                             when (event) {
                                 MessagesEvent.RequestRole -> onDefaultSms()
                                 MessagesEvent.ClearSearch -> viewModel.closeSearch()
-                                MessagesEvent.NewMessage -> Unit
+                                MessagesEvent.NewMessage ->
+                                    nav.navigate("new-message?address=&body=")
                                 is MessagesEvent.OpenThread -> {
                                     val address = state.threads
                                         .firstOrNull { it.threadId == event.threadId }
@@ -167,14 +198,20 @@ fun QuillApp(
                             type = NavType.StringType
                             defaultValue = ""
                         },
+                        navArgument("body") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        },
                     ),
                 ) { backStack ->
                     val threadId = backStack.arguments?.getLong("threadId") ?: 0L
                     val address = backStack.arguments?.getString("address").orEmpty()
+                    val draft = backStack.arguments?.getString("body").orEmpty()
                     val viewModel: ConversationViewModel = viewModel(
                         factory = ConversationViewModel.Factory(
                             threadId = threadId,
                             initialAddress = address,
+                            initialDraft = draft,
                             context = context,
                             messaging = container.messaging,
                             contacts = container.contacts,
@@ -231,6 +268,61 @@ fun QuillApp(
                             viewModel.deleteConversation()
                             nav.popBackStack()
                         },
+                    )
+                }
+                composable(
+                    route = "new-message?address={address}&body={body}",
+                    arguments = listOf(
+                        navArgument("address") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        },
+                        navArgument("body") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        },
+                    ),
+                ) { backStack ->
+                    val address = backStack.arguments?.getString("address").orEmpty()
+                    val body = backStack.arguments?.getString("body").orEmpty()
+                    val viewModel: NewMessageViewModel = viewModel(
+                        factory = NewMessageViewModel.Factory(
+                            initialAddress = address,
+                            initialBody = body,
+                            contacts = container.contacts,
+                            messaging = container.messaging,
+                            sender = container.smsSender,
+                            role = container.smsRole,
+                        ),
+                    )
+                    val ui by viewModel.state.collectAsStateWithLifecycle()
+                    LifecycleResumeEffect(Unit) {
+                        viewModel.refresh()
+                        onPauseOrDispose {}
+                    }
+                    NewMessageScreen(
+                        state = ui,
+                        onBack = { nav.popBackStack() },
+                        onTo = viewModel::setTo,
+                        onPick = viewModel::pick,
+                        onClearRecipient = viewModel::clearRecipient,
+                        onBody = viewModel::setBody,
+                        onSend = {
+                            viewModel.send(
+                                onSent = { threadId ->
+                                    nav.navigate(
+                                        "conversation/$threadId" +
+                                            "?address=${Uri.encode(ui.to)}&body=",
+                                    ) {
+                                        popUpTo("new-message?address={address}&body={body}") {
+                                            inclusive = true
+                                        }
+                                    }
+                                },
+                                onNeedsRole = onDefaultSms,
+                            )
+                        },
+                        onRequestRole = onDefaultSms,
                     )
                 }
                 composable("guide") {

@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
             ?.let { name -> GuideItem.entries.firstOrNull { it.name == name } }
         refreshPermissions()
         copyExternalCode(intent)
-        handleSendTo(intent)
+        if (savedInstanceState == null) handleSendTo(intent)
         setContent {
             QuillApp(
                 container = container,
