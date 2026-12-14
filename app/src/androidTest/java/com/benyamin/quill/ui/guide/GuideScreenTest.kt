@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.benyamin.quill.permissions.PermissionStatus
 import com.benyamin.quill.ui.theme.QuillTheme
@@ -54,7 +53,8 @@ class GuideScreenTest {
         }
 
         compose.onNodeWithText("FIRST RUN").assertIsDisplayed()
-        compose.onNodeWithText("Five things before Quill can work.").assertIsDisplayed()
+        compose.onNodeWithText("Five things to set up.").assertIsDisplayed()
+        compose.onNodeWithText("Reads messages here. Nothing is uploaded.").assertIsDisplayed()
         compose.onNodeWithText("1 of 5 ready").assertIsDisplayed()
 
         val rows = compose.onAllNodesWithTag("guide-item", useUnmergedTree = true)
@@ -67,6 +67,7 @@ class GuideScreenTest {
             "Unrestricted battery",
         ).forEachIndexed { index, title ->
             rows[index].assert(hasAnyDescendant(hasText(title)))
+            rows[index].assertIsDisplayed()
         }
 
         compose.onAllNodesWithText("Allow").assertCountEquals(2)
@@ -78,11 +79,9 @@ class GuideScreenTest {
         assertEquals(GuideItem.DEFAULT_SMS, requested)
         compose.onNodeWithContentDescription("Allow SMS access").performClick()
         assertEquals(GuideItem.SMS, requested)
-        compose.onNodeWithContentDescription("Unrestricted battery settings")
-            .performScrollTo()
-            .performClick()
+        compose.onNodeWithContentDescription("Unrestricted battery settings").performClick()
         assertEquals(GuideItem.BATTERY, opened)
-        compose.onNodeWithText("Continue anyway").performClick()
+        compose.onNodeWithText("Continue anyway").assertIsDisplayed().performClick()
         assertTrue(continued)
     }
 

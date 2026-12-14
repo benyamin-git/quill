@@ -100,7 +100,7 @@ fun GuideScreen(
                 color = QuillColors.Primary,
             )
             Text(
-                "Five things before Quill can work.",
+                "Five things to set up.",
                 modifier = Modifier.padding(top = 12.dp),
                 fontSize = 24.sp,
                 lineHeight = 31.2.sp,
@@ -109,7 +109,7 @@ fun GuideScreen(
                 color = QuillColors.Text,
             )
             Text(
-                "Quill reads messages on this phone. Nothing is uploaded or shared.",
+                "Reads messages here. Nothing is uploaded.",
                 modifier = Modifier.padding(top = 12.dp),
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
@@ -118,7 +118,7 @@ fun GuideScreen(
             ReadyLine(status, Modifier.padding(top = 16.dp))
             Column(
                 Modifier.padding(top = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 GuideItem.entries.forEach { item ->
                     GuideCard(
@@ -231,7 +231,7 @@ private fun GuideCard(
             .clip(CardShape)
             .background(QuillColors.Surface1)
             .border(1.dp, QuillColors.Line, CardShape)
-            .padding(12.dp),
+            .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
