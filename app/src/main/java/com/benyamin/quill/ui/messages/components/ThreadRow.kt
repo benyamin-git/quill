@@ -1,0 +1,165 @@
+package com.benyamin.quill.ui.messages.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.benyamin.quill.R
+import com.benyamin.quill.data.messaging.ThreadKind
+import com.benyamin.quill.data.messaging.ThreadSummary
+import com.benyamin.quill.ui.format.relativeTime
+import com.benyamin.quill.ui.theme.PersianFamily
+import com.benyamin.quill.ui.theme.QuillColors
+import java.time.ZoneId
+
+private val AvatarShape = RoundedCornerShape(8.dp)
+
+@Composable
+fun ThreadRow(
+    thread: ThreadSummary,
+    now: Long,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val title = thread.displayName?.takeIf { it.isNotBlank() } ?: thread.address
+    val titleFont = persianFamily(title)
+    val snippetFont = persianFamily(thread.snippet)
+    val initial = initialOf(thread)
+
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .testTag(threadTag(thread.threadId))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(AvatarShape)
+                    .background(QuillColors.Surface3)
+                    .border(1.dp, QuillColors.Line, AvatarShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    initial,
+                    fontFamily = persianFamily(initial),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = QuillColors.Text2,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        title,
+                        modifier = Modifier.weight(1f),
+                        fontFamily = titleFont,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = if (thread.unread) FontWeight.Bold else FontWeight.SemiBold,
+                        color = QuillColors.Text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (thread.blocked) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_bell_off),
+                                contentDescription = "Muted",
+                                modifier = Modifier.size(14.dp),
+                                tint = QuillColors.Text2,
+                            )
+                        }
+                        Text(
+                            relativeTime(now, thread.date, ZoneId.systemDefault()),
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = QuillColors.Text2,
+                        )
+                    }
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        thread.snippet,
+                        modifier = Modifier.weight(1f),
+                        fontFamily = snippetFont,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = if (thread.unread) QuillColors.TextBody else QuillColors.Text2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (thread.unread) {
+                        Box(
+                            Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(QuillColors.Primary)
+                                .semantics { contentDescription = "Unread" }
+                                .testTag(unreadDotTag(thread.threadId)),
+                        )
+                    }
+                }
+            }
+        }
+        HorizontalDivider(color = QuillColors.LineSoft)
+    }
+}
+
+fun unreadDotTag(threadId: Long): String = "thread-unread-$threadId"
+
+fun threadTag(threadId: Long): String = "thread-$threadId"
+
+private fun initialOf(thread: ThreadSummary): String {
+    val name = thread.displayName?.trim().orEmpty()
+    if (name.isNotEmpty()) return name.first().uppercaseChar().toString()
+    if (thread.kind == ThreadKind.UNKNOWN) return "?"
+    return thread.address.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+}
+
+private fun persianFamily(text: String): FontFamily? =
+    if (text.any { it.code in 0x0600..0x06FF }) PersianFamily else null

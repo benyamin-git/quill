@@ -1,0 +1,103 @@
+package com.benyamin.quill.ui.messages
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.benyamin.quill.data.messaging.MessagingStore
+import com.benyamin.quill.data.messaging.ThreadFilter
+import com.benyamin.quill.data.messaging.ThreadKind
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@OptIn(FlowPreview::class)
+class MessagesViewModel(private val store: MessagingStore) : ViewModel() {
+    private val _state = MutableStateFlow(MessagesUiState())
+    val state: StateFlow<MessagesUiState> = _state.asStateFlow()
+
+    private val filter = MutableStateFlow(ThreadFilter.ALL)
+    private val query = MutableStateFlow("")
+    private val refreshKey = MutableStateFlow(0)
+
+    init {
+        viewModelScope.launch {
+            combine(
+                filter,
+                query.debounce(SEARCH_DEBOUNCE_MS).onStart { emit("") },
+                refreshKey,
+            ) { filter, query, refresh -> Triple(filter, query, refresh) }
+                .distinctUntilChanged()
+                .collectLatest { (activeFilter, activeQuery, _) ->
+                    load(activeFilter, activeQuery.trim())
+                }
+        }
+    }
+
+    fun setFilter(value: ThreadFilter) {
+        if (filter.value == value) return
+        filter.value = value
+        _state.update { it.copy(filter = value) }
+    }
+
+    fun startSearch() {
+        _state.update { it.copy(searching = true) }
+    }
+
+    fun setQuery(value: String) {
+        if (query.value == value) return
+        query.value = value
+        _state.update { it.copy(query = value) }
+    }
+
+    fun closeSearch() {
+        query.value = ""
+        _state.update { it.copy(query = "", searching = false) }
+        refreshKey.update { it + 1 }
+    }
+
+    fun refresh() {
+        refreshKey.update { it + 1 }
+    }
+
+    private suspend fun load(filter: ThreadFilter, query: String) {
+        val (threads, counts) = withContext(Dispatchers.IO) {
+            val all = store.threads(ThreadFilter.ALL, null)
+            val blocked = store.threads(ThreadFilter.BLOCKED, null)
+            val visible = when {
+                query.isEmpty() && filter == ThreadFilter.ALL -> all
+                query.isEmpty() && filter == ThreadFilter.BLOCKED -> blocked
+                else -> store.threads(filter, query.ifEmpty { null })
+            }
+            val counts = mapOf(
+                ThreadFilter.ALL to all.size,
+                ThreadFilter.CONTACTS to all.count { it.kind != ThreadKind.UNKNOWN },
+                ThreadFilter.UNKNOWN to all.count { it.kind == ThreadKind.UNKNOWN },
+                ThreadFilter.BLOCKED to blocked.size,
+            )
+            visible to counts
+        }
+        _state.update {
+            it.copy(threads = threads, counts = counts, loading = false)
+        }
+    }
+
+    companion object {
+        const val SEARCH_DEBOUNCE_MS = 250L
+    }
+
+    class Factory(private val store: MessagingStore) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            MessagesViewModel(store) as T
+    }
+}
