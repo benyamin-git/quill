@@ -130,3 +130,37 @@ jobs:
             ./gradlew :app:installDebug
             adb shell cmd role add-role-holder android.app.role.SMS com.benyamin.quill || true
             ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
+
+      - name: Print connected test failures
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          find app/build/outputs/androidTest-results -name 'TEST-*.xml' -print 2>/dev/null || true
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          found = False
+          for path in glob.glob("app/build/outputs/androidTest-results/**/TEST-*.xml", recursive=True):
+              root = ET.parse(path).getroot()
+              for case in root.iter("testcase"):
+                  for tag in ("failure", "error"):
+                      node = case.find(tag)
+                      if node is not None:
+                          found = True
+                          print(f"FAIL {case.get('classname')}.{case.get('name')}")
+                          print(node.get("message", ""))
+                          print("\n".join((node.text or "").strip().splitlines()[:30]))
+          if not found:
+              print("No failure nodes found in XML results")
+          PY
+
+      - name: Upload connected test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: connected-test-reports
+          path: |
+            app/build/outputs/androidTest-results
+            app/build/reports/androidTests
