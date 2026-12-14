@@ -1,5 +1,7 @@
 package com.benyamin.quill.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
@@ -14,14 +16,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.benyamin.quill.AppContainer
 import com.benyamin.quill.permissions.PermissionStatus
 import com.benyamin.quill.ui.components.QuillBottomBar
@@ -32,6 +37,8 @@ import com.benyamin.quill.ui.guide.GuideScreen
 import com.benyamin.quill.ui.history.HistorySheet
 import com.benyamin.quill.ui.main.MainScreen
 import com.benyamin.quill.ui.main.MainViewModel
+import com.benyamin.quill.ui.messages.ConversationScreen
+import com.benyamin.quill.ui.messages.ConversationViewModel
 import com.benyamin.quill.ui.messages.MessagesEvent
 import com.benyamin.quill.ui.messages.MessagesScreen
 import com.benyamin.quill.ui.messages.MessagesViewModel
@@ -40,6 +47,7 @@ import com.benyamin.quill.ui.settings.SettingsViewModel
 import com.benyamin.quill.ui.theme.QuillColors
 import com.benyamin.quill.ui.theme.QuillTheme
 import java.time.ZoneId
+import kotlinx.coroutines.delay
 
 @Composable
 fun QuillApp(
@@ -53,6 +61,7 @@ fun QuillApp(
 ) {
     QuillTheme {
         val nav = rememberNavController()
+        val context = LocalContext.current
         var bypassed by rememberSaveable { mutableStateOf(false) }
         val start = remember { if (status.ready) "main" else "guide" }
         val entry by nav.currentBackStackEntryAsState()
@@ -125,9 +134,76 @@ fun QuillApp(
                                 MessagesEvent.RequestRole -> onDefaultSms()
                                 MessagesEvent.ClearSearch -> viewModel.closeSearch()
                                 MessagesEvent.NewMessage -> Unit
-                                is MessagesEvent.OpenThread -> Unit
+                                is MessagesEvent.OpenThread -> {
+                                    val address = state.threads
+                                        .firstOrNull { it.threadId == event.threadId }
+                                        ?.address
+                                        .orEmpty()
+                                    nav.navigate(
+                                        "conversation/${event.threadId}" +
+                                            "?address=${Uri.encode(address)}",
+                                    )
+                                }
                             }
                         },
+                    )
+                }
+                composable(
+                    route = "conversation/{threadId}?address={address}",
+                    arguments = listOf(
+                        navArgument("threadId") { type = NavType.LongType },
+                        navArgument("address") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        },
+                    ),
+                ) { backStack ->
+                    val threadId = backStack.arguments?.getLong("threadId") ?: 0L
+                    val address = backStack.arguments?.getString("address").orEmpty()
+                    val viewModel: ConversationViewModel = viewModel(
+                        factory = ConversationViewModel.Factory(
+                            threadId = threadId,
+                            initialAddress = address,
+                            context = context,
+                            messaging = container.messaging,
+                            contacts = container.contacts,
+                            blockedSenders = container.blockedSenders,
+                            threadSims = container.threadSims,
+                            repository = container.repository,
+                            sender = container.smsSender,
+                            role = container.smsRole,
+                        ),
+                    )
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val now by produceState(System.currentTimeMillis()) {
+                        while (true) {
+                            value = System.currentTimeMillis()
+                            delay(60_000)
+                        }
+                    }
+                    LifecycleResumeEffect(Unit) {
+                        viewModel.refresh()
+                        onPauseOrDispose {}
+                    }
+                    ConversationScreen(
+                        state = state,
+                        now = now,
+                        onBack = { nav.popBackStack() },
+                        onCall = { target ->
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_DIAL,
+                                    Uri.fromParts("tel", target, null),
+                                ),
+                            )
+                        },
+                        onMore = {},
+                        onDraft = viewModel::setDraft,
+                        onSend = viewModel::send,
+                        onRetry = viewModel::retry,
+                        onLoadEarlier = viewModel::loadEarlier,
+                        onSelectSub = viewModel::selectSub,
+                        onCopyCode = onCopyCode,
                     )
                 }
                 composable("guide") {

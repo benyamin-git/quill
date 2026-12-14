@@ -1,5 +1,6 @@
 package com.benyamin.quill.ui.format
 
+import com.benyamin.quill.data.messaging.MessageRow
 import com.benyamin.quill.data.model.BalanceEvent
 import java.time.Instant
 import java.time.LocalDate
@@ -26,6 +27,23 @@ fun groupByDay(events: List<BalanceEvent>, now: Long, zone: ZoneId): List<DayGro
                 events = dayEvents,
             )
         }
+}
+
+data class MessageDayGroup(val label: String, val messages: List<MessageRow>)
+
+/** Oldest first, so the newest message sits at the bottom of the thread. */
+fun groupMessagesByDay(
+    messages: List<MessageRow>,
+    now: Long,
+    zone: ZoneId,
+): List<MessageDayGroup> {
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    return messages
+        .sortedBy { it.date }
+        .groupBy { Instant.ofEpochMilli(it.date).atZone(zone).toLocalDate() }
+        .entries
+        .sortedBy { it.key }
+        .map { (date, rows) -> MessageDayGroup(dayLabel(date, today), rows) }
 }
 
 private fun dayLabel(date: LocalDate, today: LocalDate): String = when (ChronoUnit.DAYS.between(date, today)) {

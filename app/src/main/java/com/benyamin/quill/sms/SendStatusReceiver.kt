@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.benyamin.quill.QuillApplication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +26,10 @@ class SendStatusReceiver : BroadcastReceiver() {
         ReceiverScope.launch {
             try {
                 SmsRows.markResult(context, messageId, sent, resultCode)
+                (context.applicationContext as? QuillApplication)
+                    ?.container
+                    ?.repository
+                    ?.bump()
             } finally {
                 pending.finish()
             }
