@@ -61,6 +61,12 @@ data class ContactMessage(
     val occurredAt: Long,
 )
 
+data class BlockedSender(
+    val address: String,
+    val label: String?,
+    val createdAt: Long,
+)
+
 data class NewMessage(
     val address: String,
     val name: String,

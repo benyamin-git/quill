@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 class QuillDatabase(context: Context, name: String? = "quill.db") :
-    SQLiteOpenHelper(context, name, null, 1) {
+    SQLiteOpenHelper(context, name, null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -81,9 +81,34 @@ class QuillDatabase(context: Context, name: String? = "quill.db") :
             """.trimIndent(),
         )
         db.execSQL("CREATE INDEX charges_match ON charges(bank_id, amount_rial, occurred_at)")
+        createMessengerTables(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Messages stay until Home reads the provider (v3); only add tables here.
+        if (oldVersion < 2) createMessengerTables(db)
+    }
+
+    private fun createMessengerTables(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE blocked_senders (
+              address_norm TEXT PRIMARY KEY,
+              address TEXT NOT NULL,
+              label TEXT,
+              created_at INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE thread_sims (
+              thread_id INTEGER PRIMARY KEY,
+              sub_id INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+    }
 
     /** Removes the timeline; senders, the latest code, and settings stay. */
     fun clearHistory() {

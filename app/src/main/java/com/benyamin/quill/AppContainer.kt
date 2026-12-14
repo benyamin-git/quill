@@ -5,11 +5,15 @@ import com.benyamin.quill.backfill.Backfiller
 import com.benyamin.quill.data.QuillRepository
 import com.benyamin.quill.data.contacts.ContactDirectory
 import com.benyamin.quill.data.db.BalanceDao
+import com.benyamin.quill.data.db.BlockedSenderDao
 import com.benyamin.quill.data.db.ChargeDao
 import com.benyamin.quill.data.db.CodeDao
 import com.benyamin.quill.data.db.MessageDao
 import com.benyamin.quill.data.db.QuillDatabase
 import com.benyamin.quill.data.db.SenderDao
+import com.benyamin.quill.data.db.ThreadSimDao
+import com.benyamin.quill.data.messaging.MessagingStore
+import com.benyamin.quill.data.messaging.ProviderMessagingStore
 import com.benyamin.quill.data.prefs.SettingsStore
 import com.benyamin.quill.notify.AndroidNotifier
 import com.benyamin.quill.permissions.PermissionMonitor
@@ -29,8 +33,15 @@ class AppContainer(context: Context) {
     val messages = MessageDao(database)
     val codes = CodeDao(database)
     val charges = ChargeDao(database)
+    val blockedSenders = BlockedSenderDao(database)
+    val threadSims = ThreadSimDao(database)
 
-    val repository = QuillRepository(senders, balances, messages, codes, database)
+    val messaging: MessagingStore =
+        ProviderMessagingStore(context, contacts, blockedSenders)
+
+    val repository = QuillRepository(
+        senders, balances, messages, codes, blockedSenders, threadSims, database,
+    )
     val notifier = AndroidNotifier(context, settings)
     val ingestor = SmsIngestor(
         senders, balances, messages, codes, charges, contacts, notifier,

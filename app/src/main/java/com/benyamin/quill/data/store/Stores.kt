@@ -2,6 +2,7 @@ package com.benyamin.quill.data.store
 
 import com.benyamin.quill.data.model.BalanceEvent
 import com.benyamin.quill.data.model.BankBalance
+import com.benyamin.quill.data.model.BlockedSender
 import com.benyamin.quill.data.model.Charge
 import com.benyamin.quill.data.model.ContactMessage
 import com.benyamin.quill.data.model.LatestCode
@@ -45,4 +46,18 @@ interface ChargeStore {
     suspend fun candidates(bankId: String, notBefore: Long, notAfter: Long): List<Charge>
     suspend fun markMatched(chargeId: Long, balanceId: Long)
     suspend fun prune(maxRows: Int)
+}
+
+interface BlockedSenderStore {
+    suspend fun isBlocked(address: String): Boolean
+    suspend fun block(address: String, label: String?)
+    suspend fun unblock(address: String)
+    suspend fun list(): List<BlockedSender>
+    suspend fun count(): Int
+}
+
+interface ThreadSimStore {
+    suspend fun subId(threadId: Long): Int?
+    suspend fun remember(threadId: Long, subId: Int)
+    suspend fun forget(threadId: Long)
 }

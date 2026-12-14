@@ -202,4 +202,65 @@ class QuillDatabaseTest {
         assertEquals(1, senders.all().size)
         assertNotNull(codes.latest())
     }
+
+    @Test
+    fun blockedSenderUpsertsOneNormalizedRow() = runBlocking {
+        val blocked = BlockedSenderDao(db)
+
+        blocked.block("+98 912 123 4567", "Sara")
+        blocked.block("09121234567", null)
+
+        assertEquals(1, blocked.count())
+        assertTrue(blocked.isBlocked("00989121234567"))
+        assertEquals("09121234567", blocked.list().single().address)
+        assertNull(blocked.list().single().label)
+
+        blocked.unblock("+989121234567")
+        assertEquals(0, blocked.count())
+    }
+
+    @Test
+    fun threadSimRemembersAndForgets() = runBlocking {
+        val sims = ThreadSimDao(db)
+
+        assertNull(sims.subId(7))
+        sims.remember(7, 2)
+        assertEquals(2, sims.subId(7))
+        sims.remember(7, 3)
+        assertEquals(3, sims.subId(7))
+        sims.forget(7)
+        assertNull(sims.subId(7))
+    }
+
+    @Test
+    fun versionOneUpgradesToVersionTwoKeepingRows() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "quill-migration-test.db"
+        context.deleteDatabase(name)
+        val first = QuillDatabase(context, name)
+        runBlocking { SenderDao(first).insert(sender("9830")) }
+        first.writableDatabase.apply {
+            execSQL("DROP TABLE blocked_senders")
+            execSQL("DROP TABLE thread_sims")
+            version = 1
+        }
+        first.close()
+
+        val upgraded = QuillDatabase(context, name)
+        try {
+            assertEquals(2, upgraded.readableDatabase.version)
+            assertEquals(1, runBlocking { SenderDao(upgraded).all().size })
+            val blocked = BlockedSenderDao(upgraded)
+            runBlocking {
+                blocked.block("+989121234567", "Sara")
+                assertEquals(1, blocked.count())
+                val sims = ThreadSimDao(upgraded)
+                sims.remember(9, 4)
+                assertEquals(4, sims.subId(9))
+            }
+        } finally {
+            upgraded.close()
+            context.deleteDatabase(name)
+        }
+    }
 }
