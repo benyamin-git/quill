@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 data class SettingsUiState(
     val senders: List<Sender> = emptyList(),
     val status: PermissionStatus = PermissionStatus(
+        defaultSms = false,
         sms = false,
         notifications = false,
         contacts = false,

@@ -27,7 +27,13 @@ class MainActivity : ComponentActivity() {
     private val permissionMonitor: PermissionMonitor
         get() = container.permissions
     private val permissionStatus = mutableStateOf(
-        PermissionStatus(sms = false, notifications = false, contacts = false, battery = false),
+        PermissionStatus(
+            defaultSms = false,
+            sms = false,
+            notifications = false,
+            contacts = false,
+            battery = false,
+        ),
     )
     private val requestedPermissions = mutableStateOf<Set<GuideItem>>(emptySet())
     private var pendingPermission: GuideItem? = null
@@ -39,6 +45,12 @@ class MainActivity : ComponentActivity() {
             requestedPermissions.value = requestedPermissions.value + item
         }
         pendingPermission = null
+        refreshPermissions()
+    }
+
+    private val roleLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
         refreshPermissions()
     }
 
@@ -66,6 +78,7 @@ class MainActivity : ComponentActivity() {
                 requested = requestedPermissions.value,
                 onRequest = ::requestPermissions,
                 onOpenSettings = ::openPermissionSettings,
+                onDefaultSms = ::openDefaultSms,
             )
         }
     }
@@ -101,12 +114,54 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestPermissions(item: GuideItem) {
+        if (item == GuideItem.DEFAULT_SMS) {
+            requestDefaultSms()
+            return
+        }
         if (item.permissions.isEmpty()) {
             openPermissionSettings(item)
             return
         }
         pendingPermission = item
         permissionLauncher.launch(item.permissions.toTypedArray())
+    }
+
+    private fun requestDefaultSms() {
+        val intent = container.smsRole.requestIntent()
+        if (intent == null) {
+            openDefaultApps()
+            return
+        }
+        try {
+            roleLauncher.launch(intent)
+        } catch (_: ActivityNotFoundException) {
+            openDefaultApps()
+        }
+    }
+
+    private fun openDefaultSms() {
+        if (container.smsRole.isHeld()) {
+            openDefaultApps()
+        } else {
+            requestDefaultSms()
+        }
+    }
+
+    private fun openDefaultApps() {
+        try {
+            startActivity(container.smsRole.openDefaultApps())
+        } catch (_: ActivityNotFoundException) {
+            openAppSettings()
+        }
+    }
+
+    private fun openAppSettings() {
+        startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName"),
+            ),
+        )
     }
 
     private fun openPermissionSettings(item: GuideItem) {
@@ -124,12 +179,7 @@ class MainActivity : ComponentActivity() {
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            startActivity(
-                Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.parse("package:$packageName"),
-                ),
-            )
+            openAppSettings()
         }
     }
 

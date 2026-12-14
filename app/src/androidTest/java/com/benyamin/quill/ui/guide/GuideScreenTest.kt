@@ -1,12 +1,17 @@
 package com.benyamin.quill.ui.guide
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.benyamin.quill.permissions.PermissionStatus
 import com.benyamin.quill.ui.theme.QuillTheme
@@ -22,14 +27,15 @@ class GuideScreenTest {
     val compose = createComposeRule()
 
     private fun status(
+        defaultSms: Boolean = false,
         sms: Boolean = false,
         notifications: Boolean = false,
         contacts: Boolean = true,
         battery: Boolean = false,
-    ) = PermissionStatus(sms, notifications, contacts, battery)
+    ) = PermissionStatus(defaultSms, sms, notifications, contacts, battery)
 
     @Test
-    fun firstRunListsFourItemsAndReportsReadiness() {
+    fun firstRunListsFiveItemsInOrderAndReportsReadiness() {
         var requested: GuideItem? = null
         var opened: GuideItem? = null
         var continued = false
@@ -48,19 +54,33 @@ class GuideScreenTest {
         }
 
         compose.onNodeWithText("FIRST RUN").assertIsDisplayed()
-        compose.onNodeWithText("Four things before Quill can work.").assertIsDisplayed()
-        compose.onNodeWithText("1 of 4 ready").assertIsDisplayed()
-        compose.onNodeWithText("SMS access").assertIsDisplayed()
-        compose.onNodeWithText("Notifications").assertIsDisplayed()
-        compose.onNodeWithText("Contacts").assertIsDisplayed()
-        compose.onNodeWithText("Unrestricted battery").assertIsDisplayed()
+        compose.onNodeWithText("Five things before Quill can work.").assertIsDisplayed()
+        compose.onNodeWithText("1 of 5 ready").assertIsDisplayed()
+
+        val rows = compose.onAllNodesWithTag("guide-item", useUnmergedTree = true)
+        rows.assertCountEquals(5)
+        listOf(
+            "Default SMS app",
+            "SMS access",
+            "Notifications",
+            "Contacts",
+            "Unrestricted battery",
+        ).forEachIndexed { index, title ->
+            rows[index].assert(hasAnyDescendant(hasText(title)))
+        }
+
         compose.onAllNodesWithText("Allow").assertCountEquals(2)
+        compose.onNodeWithText("Set default").assertExists()
         compose.onNodeWithText("Allowed").assertExists()
         compose.onNodeWithText("Settings").assertExists()
 
+        compose.onNodeWithContentDescription("Set Quill as default SMS app").performClick()
+        assertEquals(GuideItem.DEFAULT_SMS, requested)
         compose.onNodeWithContentDescription("Allow SMS access").performClick()
         assertEquals(GuideItem.SMS, requested)
-        compose.onNodeWithContentDescription("Unrestricted battery settings").performClick()
+        compose.onNodeWithContentDescription("Unrestricted battery settings")
+            .performScrollTo()
+            .performClick()
         assertEquals(GuideItem.BATTERY, opened)
         compose.onNodeWithText("Continue anyway").performClick()
         assertTrue(continued)
@@ -72,7 +92,12 @@ class GuideScreenTest {
         compose.setContent {
             QuillTheme {
                 GuideScreen(
-                    status = status(sms = true, notifications = true, battery = true),
+                    status = status(
+                        defaultSms = true,
+                        sms = true,
+                        notifications = true,
+                        battery = true,
+                    ),
                     requested = emptySet(),
                     fromSettings = true,
                     onRequest = {},
@@ -93,7 +118,13 @@ class GuideScreenTest {
         compose.setContent {
             QuillTheme {
                 GuideScreen(
-                    status = status(sms = true, notifications = true, contacts = true, battery = true),
+                    status = status(
+                        defaultSms = true,
+                        sms = true,
+                        notifications = true,
+                        contacts = true,
+                        battery = true,
+                    ),
                     requested = emptySet(),
                     fromSettings = false,
                     onRequest = {},
@@ -104,9 +135,10 @@ class GuideScreenTest {
             }
         }
 
-        compose.onNodeWithText("4 of 4 ready").assertIsDisplayed()
-        compose.onAllNodesWithText("Allowed").assertCountEquals(4)
+        compose.onNodeWithText("5 of 5 ready").assertIsDisplayed()
+        compose.onAllNodesWithText("Allowed").assertCountEquals(5)
         compose.onAllNodesWithText("Allow").assertCountEquals(0)
+        compose.onNodeWithText("Set default").assertDoesNotExist()
         compose.onNodeWithText("Settings").assertDoesNotExist()
     }
 }

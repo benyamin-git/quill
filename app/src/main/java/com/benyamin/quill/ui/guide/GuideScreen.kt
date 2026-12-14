@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,7 +51,15 @@ import com.benyamin.quill.ui.components.CardShape
 import com.benyamin.quill.ui.theme.QuillColors
 
 enum class GuideItem(val permissions: List<String>) {
-    SMS(listOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS)),
+    DEFAULT_SMS(emptyList()),
+    SMS(
+        listOf(
+            Manifest.permission.RECEIVE_SMS,
+            Manifest.permission.READ_SMS,
+            Manifest.permission.SEND_SMS,
+            Manifest.permission.READ_PHONE_STATE,
+        ),
+    ),
     NOTIFICATIONS(listOf(Manifest.permission.POST_NOTIFICATIONS)),
     CONTACTS(listOf(Manifest.permission.READ_CONTACTS)),
     BATTERY(emptyList()),
@@ -91,7 +100,7 @@ fun GuideScreen(
                 color = QuillColors.Primary,
             )
             Text(
-                "Four things before Quill can work.",
+                "Five things before Quill can work.",
                 modifier = Modifier.padding(top = 12.dp),
                 fontSize = 24.sp,
                 lineHeight = 31.2.sp,
@@ -200,7 +209,7 @@ private fun ReadyLine(status: PermissionStatus, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.size(8.dp))
         Text(
-            "${status.grantedCount} of 4 ready",
+            "${status.grantedCount} of 5 ready",
             fontSize = 12.sp,
             color = QuillColors.Text2,
         )
@@ -218,6 +227,7 @@ private fun GuideCard(
     Row(
         Modifier
             .fillMaxWidth()
+            .testTag("guide-item")
             .clip(CardShape)
             .background(QuillColors.Surface1)
             .border(1.dp, QuillColors.Line, CardShape)
@@ -258,6 +268,12 @@ private fun GuideCard(
         }
         when {
             granted -> AllowedState()
+            item == GuideItem.DEFAULT_SMS -> ActionButton(
+                text = "Set default",
+                primary = true,
+                description = "Set Quill as default SMS app",
+                onClick = { onRequest(item) },
+            )
             settings -> ActionButton(
                 text = "Settings",
                 primary = false,
@@ -330,6 +346,7 @@ private fun ActionButton(
 
 private val GuideItem.title: String
     get() = when (this) {
+        GuideItem.DEFAULT_SMS -> "Default SMS app"
         GuideItem.SMS -> "SMS access"
         GuideItem.NOTIFICATIONS -> "Notifications"
         GuideItem.CONTACTS -> "Contacts"
@@ -338,6 +355,7 @@ private val GuideItem.title: String
 
 private val GuideItem.description: String
     get() = when (this) {
+        GuideItem.DEFAULT_SMS -> "Send texts and keep threads in Quill."
         GuideItem.SMS -> "Read bank codes and balance messages."
         GuideItem.NOTIFICATIONS -> "Show codes and balance changes as alerts."
         GuideItem.CONTACTS -> "Show names instead of numbers."
@@ -346,6 +364,7 @@ private val GuideItem.description: String
 
 private val GuideItem.iconRes: Int
     get() = when (this) {
+        GuideItem.DEFAULT_SMS -> R.drawable.ic_phone
         GuideItem.SMS -> R.drawable.ic_message
         GuideItem.NOTIFICATIONS -> R.drawable.ic_bell
         GuideItem.CONTACTS -> R.drawable.ic_user
@@ -353,6 +372,7 @@ private val GuideItem.iconRes: Int
     }
 
 private fun GuideItem.granted(status: PermissionStatus): Boolean = when (this) {
+    GuideItem.DEFAULT_SMS -> status.defaultSms
     GuideItem.SMS -> status.sms
     GuideItem.NOTIFICATIONS -> status.notifications
     GuideItem.CONTACTS -> status.contacts
@@ -360,6 +380,7 @@ private fun GuideItem.granted(status: PermissionStatus): Boolean = when (this) {
 }
 
 private fun GuideItem.needsSettings(context: Context, requested: Set<GuideItem>): Boolean {
+    if (this == GuideItem.DEFAULT_SMS) return false
     if (this == GuideItem.BATTERY) return true
     if (this !in requested) return false
     val activity = context as? Activity ?: return false

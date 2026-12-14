@@ -35,10 +35,12 @@ class SettingsScreenTest {
 
     private fun content(
         senders: List<Sender> = this.senders,
+        status: PermissionStatus = PermissionStatus(true, true, true, true, true),
         onAddSender: suspend (String, String) -> Boolean = { _, _ -> true },
         onBack: () -> Unit = {},
         onOpenGuide: () -> Unit = {},
         onClearHistory: () -> Unit = {},
+        onDefaultSms: () -> Unit = {},
         onToggleCodes: (Boolean) -> Unit = {},
         onToggleMessages: (Boolean) -> Unit = {},
         onRemoveSender: (Long) -> Unit = {},
@@ -47,7 +49,7 @@ class SettingsScreenTest {
             QuillTheme {
                 SettingsScreen(
                     senders = senders,
-                    status = PermissionStatus(true, true, true, true),
+                    status = status,
                     codeNotifications = true,
                     balanceNotifications = true,
                     messageNotifications = true,
@@ -61,6 +63,7 @@ class SettingsScreenTest {
                     onToggleMessages = onToggleMessages,
                     onOpenGuide = onOpenGuide,
                     onClearHistory = onClearHistory,
+                    onDefaultSms = onDefaultSms,
                 )
             }
         }
@@ -80,7 +83,7 @@ class SettingsScreenTest {
         compose.onNodeWithText("BANK SENDERS").assertIsDisplayed()
         compose.onNodeWithText("BankMelli").assertIsDisplayed()
         compose.onNodeWithText("9830").assertIsDisplayed()
-        compose.onNodeWithText("All four granted").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("All five granted").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("200 balances · 100 messages stored")
             .performScrollTo()
             .assertIsDisplayed()
@@ -94,6 +97,29 @@ class SettingsScreenTest {
         assertTrue(backed)
         assertTrue(guide)
         assertTrue(cleared)
+    }
+
+    @Test
+    fun defaultSmsRowReflectsTheRoleAndRequestsItWhenMissing() {
+        var opened = 0
+        content(
+            status = PermissionStatus(false, true, true, true, true),
+            onDefaultSms = { opened++ },
+        )
+
+        compose.onNodeWithText("Default SMS app").assertIsDisplayed()
+        compose.onNodeWithText("Tap to set Quill as default").assertIsDisplayed()
+        compose.onNodeWithText("Active").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Default SMS app").performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun heldRoleShowsActive() {
+        content(status = PermissionStatus(true, true, true, true, true))
+
+        compose.onNodeWithText("Quill is the default").assertIsDisplayed()
+        compose.onNodeWithText("Active").assertIsDisplayed()
     }
 
     @Test

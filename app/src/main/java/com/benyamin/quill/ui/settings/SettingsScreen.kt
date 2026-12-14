@@ -74,6 +74,7 @@ fun SettingsScreen(
     onToggleMessages: (Boolean) -> Unit,
     onOpenGuide: () -> Unit,
     onClearHistory: () -> Unit,
+    onDefaultSms: () -> Unit,
 ) {
     var showAddSender by rememberSaveable { mutableStateOf(false) }
 
@@ -93,6 +94,20 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp),
         ) {
             Spacer(Modifier.height(4.dp))
+            Text("MESSAGING", Modifier.padding(top = 20.dp, bottom = 8.dp), style = LabelStyle)
+            SettingsGroup {
+                ActionRow(
+                    title = "Default SMS app",
+                    subtitle = if (status.defaultSms) {
+                        "Quill is the default"
+                    } else {
+                        "Tap to set Quill as default"
+                    },
+                    value = if (status.defaultSms) "Active" else null,
+                    onClick = onDefaultSms,
+                )
+            }
+
             Text("BANK SENDERS", Modifier.padding(top = 20.dp, bottom = 8.dp), style = LabelStyle)
             SettingsGroup {
                 if (senders.isEmpty()) {
@@ -146,10 +161,10 @@ fun SettingsScreen(
             SettingsGroup {
                 ActionRow(
                     title = "Permission guide",
-                    subtitle = if (status.allGranted) {
-                        "All four granted"
+                    subtitle = if (status.ready) {
+                        "All five granted"
                     } else {
-                        "${status.grantedCount} of 4 granted"
+                        "${status.grantedCount} of 5 granted"
                     },
                     onClick = onOpenGuide,
                 )
@@ -381,7 +396,12 @@ private fun SwitchVisual(checked: Boolean) {
 }
 
 @Composable
-private fun ActionRow(title: String, subtitle: String, onClick: () -> Unit) {
+private fun ActionRow(
+    title: String,
+    subtitle: String,
+    value: String? = null,
+    onClick: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -405,6 +425,14 @@ private fun ActionRow(title: String, subtitle: String, onClick: () -> Unit) {
                 fontSize = 12.sp,
                 lineHeight = 15.6.sp,
                 color = QuillColors.Text2,
+            )
+        }
+        if (value != null) {
+            Text(
+                value,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = QuillColors.Profit,
             )
         }
         Icon(

@@ -39,15 +39,16 @@ fun QuillApp(
     requested: Set<GuideItem>,
     onRequest: (GuideItem) -> Unit,
     onOpenSettings: (GuideItem) -> Unit,
+    onDefaultSms: () -> Unit,
 ) {
     QuillTheme {
         val nav = rememberNavController()
         var bypassed by rememberSaveable { mutableStateOf(false) }
-        val start = remember { if (status.allGranted) "main" else "guide" }
+        val start = remember { if (status.ready) "main" else "guide" }
         NavHost(navController = nav, startDestination = start) {
             composable("main") {
-                LaunchedEffect(status.allGranted, bypassed) {
-                    if (!status.allGranted && !bypassed) {
+                LaunchedEffect(status.ready, bypassed) {
+                    if (!status.ready && !bypassed) {
                         nav.replaceWith("guide")
                     }
                 }
@@ -129,6 +130,7 @@ fun QuillApp(
                     onToggleMessages = viewModel::setMessageNotifications,
                     onOpenGuide = { nav.navigate("guide") },
                     onClearHistory = { confirmClear = true },
+                    onDefaultSms = onDefaultSms,
                 )
                 if (confirmClear) {
                     AlertDialog(
