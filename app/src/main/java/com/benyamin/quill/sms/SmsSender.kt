@@ -203,7 +203,7 @@ internal object SmsRows {
                 )
                 put(
                     Telephony.Sms.STATUS,
-                    if (sent) Telephony.Sms.STATUS_COMPLETE else errorCode,
+                    if (sent) Telephony.Sms.STATUS_COMPLETE else Telephony.Sms.STATUS_FAILED,
                 )
                 if (sent) {
                     put(Telephony.Sms.DATE_SENT, System.currentTimeMillis())

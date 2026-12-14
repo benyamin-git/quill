@@ -17,12 +17,16 @@ import com.benyamin.quill.data.messaging.ProviderMessagingStore
 import com.benyamin.quill.data.prefs.SettingsStore
 import com.benyamin.quill.notify.AndroidNotifier
 import com.benyamin.quill.permissions.PermissionMonitor
+import com.benyamin.quill.sms.ProviderWriter
 import com.benyamin.quill.sms.SmsIngestor
 import com.benyamin.quill.sms.SmsRole
 import com.benyamin.quill.sms.SmsSender
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+
+data class ComposeRequest(val address: String, val body: String?)
 
 class AppContainer(context: Context) {
     val database = QuillDatabase(context)
@@ -43,6 +47,10 @@ class AppContainer(context: Context) {
         ProviderMessagingStore(context, contacts, blockedSenders)
 
     val smsSender = SmsSender(context, messaging, blockedSenders, threadSims, smsRole)
+    val providerWriter = ProviderWriter(context.contentResolver)
+
+    /** Latched sms:/smsto: target until the messenger UI routes it. */
+    val composeRequest = MutableStateFlow<ComposeRequest?>(null)
 
     val repository = QuillRepository(
         senders, balances, messages, codes, blockedSenders, threadSims, database,

@@ -20,6 +20,8 @@ class SmsReceiver : BroadcastReceiver() {
         val container = (context.applicationContext as QuillApplication).container
         container.appScope.launch {
             try {
+                // SMS_DELIVER is authoritative while Quill holds the role.
+                if (container.smsRole.isHeld()) return@launch
                 segments.groupBy { it.originatingAddress.orEmpty() }.forEach { (address, parts) ->
                     container.ingestor.ingest(
                         address = address,

@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
             ?.let { name -> GuideItem.entries.firstOrNull { it.name == name } }
         refreshPermissions()
         copyExternalCode(intent)
+        handleSendTo(intent)
         setContent {
             QuillApp(
                 container = container,
@@ -107,6 +108,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         copyExternalCode(intent)
+        handleSendTo(intent)
     }
 
     private fun refreshPermissions() {
@@ -187,6 +189,28 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra(EXTRA_CODE)?.let(::copyCode)
     }
 
+    /** sms:/smsto:/mms:/mmsto: links latch a target for the messenger UI. */
+    private fun handleSendTo(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SENDTO) return
+        val data = intent.data ?: return
+        val scheme = data.scheme?.lowercase() ?: return
+        if (scheme !in SEND_TO_SCHEMES) return
+        val address = data.schemeSpecificPart
+            .removePrefix("//")
+            .substringBefore('?')
+            .substringBefore(';')
+            .substringBefore(',')
+            .trim()
+        if (address.isEmpty()) return
+        val body = intent.getStringExtra("sms_body")
+            ?: intent.getStringExtra(Intent.EXTRA_TEXT)
+            ?: data.getQueryParameter("body")
+        container.composeRequest.value = ComposeRequest(
+            address = address,
+            body = body?.takeIf { it.isNotBlank() },
+        )
+    }
+
     private fun copyCode(code: String) {
         copySensitiveCode(code)
     }
@@ -194,5 +218,6 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val KEY_REQUESTED = "requested_permissions"
         const val KEY_PENDING = "pending_permission"
+        val SEND_TO_SCHEMES = setOf("sms", "smsto", "mms", "mmsto")
     }
 }
