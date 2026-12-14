@@ -186,10 +186,18 @@ fun QuillApp(
                         onSearch = viewModel::startSearch,
                         onQuery = viewModel::setQuery,
                         onCloseSearch = viewModel::closeSearch,
-                        onMore = { nav.navigate("settings") },
                         onBlock = viewModel::block,
                         onUnblock = viewModel::unblock,
                         onDelete = viewModel::deleteThread,
+                        onMarkAllRead = viewModel::markAllRead,
+                        onEnterSelection = viewModel::enterSelection,
+                        onToggleSelection = viewModel::toggleSelection,
+                        onSelectAll = viewModel::selectAllVisible,
+                        onExitSelection = viewModel::exitSelection,
+                        onMarkSelectedRead = viewModel::markSelectedRead,
+                        onMarkSelectedUnread = viewModel::markSelectedUnread,
+                        onBlockSelected = viewModel::blockSelected,
+                        onDeleteSelected = viewModel::deleteSelected,
                         onEvent = { event ->
                             when (event) {
                                 MessagesEvent.RequestRole -> onDefaultSms()

@@ -14,6 +14,7 @@ import com.benyamin.quill.sms.SmsRole
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -118,6 +119,53 @@ class MessagingStoreTest {
         assertEquals(id, row.id)
         assertTrue(row.read)
         assertTrue(store.threads(ThreadFilter.ALL, null).none { it.threadId == thread && it.unread })
+    }
+
+    @Test
+    fun markingUnreadMarksOnlyTheNewestInboundRowAndTheThread() = runBlocking {
+        val thread = store.ensureThread(contactAddress).also { threadIds += it }
+        val older = insert(contactAddress, "$marker older", 1_000, threadId = thread)
+        val newer = insert(contactAddress, "$marker newer", 2_000, threadId = thread)
+        val sent = insert(
+            contactAddress,
+            "$marker sent later",
+            3_000,
+            type = Telephony.Sms.MESSAGE_TYPE_SENT,
+            threadId = thread,
+        )
+        store.markRead(thread)
+
+        store.markUnread(thread)
+
+        val byId = store.messages(thread, page = 1).associateBy { it.id }
+        assertFalse(byId.getValue(newer).read)
+        assertTrue(byId.getValue(older).read)
+        assertTrue(byId.getValue(sent).read)
+        assertTrue(
+            store.threads(ThreadFilter.ALL, null).any { it.threadId == thread && it.unread },
+        )
+    }
+
+    @Test
+    fun markingUnreadWithoutInboundRowsWritesNothing() = runBlocking {
+        val thread = store.ensureThread(contactAddress).also { threadIds += it }
+        val sent = insert(
+            contactAddress,
+            "$marker only sent",
+            1_000,
+            type = Telephony.Sms.MESSAGE_TYPE_SENT,
+            threadId = thread,
+        )
+        store.markRead(thread)
+
+        store.markUnread(thread)
+
+        val row = store.messages(thread, page = 1).single()
+        assertEquals(sent, row.id)
+        assertTrue(row.read)
+        assertTrue(
+            store.threads(ThreadFilter.ALL, null).none { it.threadId == thread && it.unread },
+        )
     }
 
     @Test

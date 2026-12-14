@@ -15,17 +15,28 @@ const val DELETE_CANCEL_TAG = "delete-cancel"
 fun DeleteDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    count: Int = 1,
 ) {
+    val multiple = count > 1
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = QuillColors.Surface2,
         titleContentColor = QuillColors.Text,
         textContentColor = QuillColors.Text2,
-        title = { Text("Delete conversation?") },
+        title = {
+            Text(
+                if (multiple) "Delete $count conversations?" else "Delete conversation?",
+            )
+        },
         text = {
             Text(
-                "This removes every message in this conversation from this phone. " +
-                    "Blocked senders stay blocked.",
+                if (multiple) {
+                    "This removes every message in these conversations from this phone. " +
+                        "Blocked senders stay blocked."
+                } else {
+                    "This removes every message in this conversation from this phone. " +
+                        "Blocked senders stay blocked."
+                },
             )
         },
         confirmButton = {

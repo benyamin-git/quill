@@ -1,9 +1,11 @@
 package com.benyamin.quill.ui.messages.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +46,7 @@ import java.time.ZoneId
 
 private val AvatarShape = RoundedCornerShape(8.dp)
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ThreadRow(
     thread: ThreadSummary,
@@ -50,19 +55,41 @@ fun ThreadRow(
     onBlock: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     onUnblock: (() -> Unit)? = null,
+    selecting: Boolean = false,
+    selected: Boolean = false,
+    onLongPress: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val title = thread.displayName?.takeIf { it.isNotBlank() } ?: thread.address
     val titleFont = persianFamily(title)
     val snippetFont = persianFamily(thread.snippet)
     val initial = initialOf(thread)
+    val titleColor = if (selected) QuillColors.OnPrimary else QuillColors.Text
+    val metaColor = if (selected) QuillColors.OnPrimary else QuillColors.Text2
+    val snippetColor = when {
+        selected -> QuillColors.OnPrimary.copy(alpha = 0.88f)
+        thread.unread -> QuillColors.TextBody
+        else -> QuillColors.Text2
+    }
 
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
-                .clickable(role = Role.Button, onClick = onClick)
+                .background(if (selected) QuillColors.Primary else Color.Transparent)
+                .combinedClickable(
+                    role = Role.Button,
+                    onClick = onClick,
+                    onLongClick = onLongPress,
+                )
+                .then(
+                    if (selecting) {
+                        Modifier.semantics { this.selected = selected }
+                    } else {
+                        Modifier
+                    },
+                )
                 .testTag(threadTag(thread.threadId))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -72,19 +99,38 @@ fun ThreadRow(
                 Modifier
                     .size(36.dp)
                     .clip(AvatarShape)
-                    .background(QuillColors.Surface3)
-                    .border(1.dp, QuillColors.Line, AvatarShape),
+                    .background(
+                        if (selected) {
+                            QuillColors.OnPrimary.copy(alpha = 0.16f)
+                        } else {
+                            QuillColors.Surface3
+                        },
+                    )
+                    .border(
+                        1.dp,
+                        if (selected) {
+                            QuillColors.OnPrimary.copy(alpha = 0.42f)
+                        } else {
+                            QuillColors.Line
+                        },
+                        AvatarShape,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (thread.blocked) {
-                    Icon(
+                when {
+                    selected -> Icon(
+                        painter = painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = QuillColors.OnPrimary,
+                    )
+                    thread.blocked -> Icon(
                         painter = painterResource(R.drawable.ic_block),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = QuillColors.Text2,
                     )
-                } else {
-                    Text(
+                    else -> Text(
                         initial,
                         fontFamily = persianFamily(initial),
                         fontSize = 14.sp,
@@ -106,7 +152,7 @@ fun ThreadRow(
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                         fontWeight = if (thread.unread) FontWeight.Bold else FontWeight.SemiBold,
-                        color = QuillColors.Text,
+                        color = titleColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -119,14 +165,14 @@ fun ThreadRow(
                                 painter = painterResource(R.drawable.ic_bell_off),
                                 contentDescription = "Muted",
                                 modifier = Modifier.size(14.dp),
-                                tint = QuillColors.Text2,
+                                tint = metaColor,
                             )
                         }
                         Text(
                             relativeTime(now, thread.date, ZoneId.systemDefault()),
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
-                            color = QuillColors.Text2,
+                            color = metaColor,
                         )
                     }
                 }
@@ -143,7 +189,7 @@ fun ThreadRow(
                         fontFamily = snippetFont,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
-                        color = if (thread.unread) QuillColors.TextBody else QuillColors.Text2,
+                        color = snippetColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -152,7 +198,9 @@ fun ThreadRow(
                             Modifier
                                 .size(7.dp)
                                 .clip(CircleShape)
-                                .background(QuillColors.Primary)
+                                .background(
+                                    if (selected) QuillColors.OnPrimary else QuillColors.Primary,
+                                )
                                 .semantics { contentDescription = "Unread" }
                                 .testTag(unreadDotTag(thread.threadId)),
                         )
@@ -161,6 +209,7 @@ fun ThreadRow(
             }
         }
         when {
+            selecting -> Unit
             thread.blocked && onUnblock != null -> Row(
                 Modifier
                     .fillMaxWidth()
@@ -201,7 +250,9 @@ fun ThreadRow(
                 }
             }
         }
-        HorizontalDivider(color = QuillColors.LineSoft)
+        HorizontalDivider(
+            color = if (selected) QuillColors.Primary else QuillColors.LineSoft,
+        )
     }
 }
 
