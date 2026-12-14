@@ -5,6 +5,11 @@
 **Package:** `com.benyamin.quill`
 **Repo:** `~/dev/quill` → public `github.com/benyamin-git/quill`
 
+> **Superseded in part on 2026-12-13.** The messenger scope, default-SMS role,
+> sending, unknown-sender handling, schema v2/v3 and the GPL-3.0-only licence
+> are defined by [2026-12-13-quill-messenger-design.md](2026-12-13-quill-messenger-design.md).
+> This file remains as the 0.1.x design history.
+
 ## Objective / why
 
 Quill is a sideloaded Android companion for one specific job: reading the bank SMS
@@ -12,6 +17,9 @@ that matter and making them usable. It pulls the 2FA code out of a Bank Melli
 message so the code is one tap away, keeps a running balance with a delta history,
 and shows messages from saved contacts — without becoming the default messenger,
 without sending anything, and without a network permission.
+
+> **Superseded 2026-12-13:** Quill is now a full default SMS messenger. It owns
+> the inbox and sends SMS; it still keeps the no-network rule.
 
 The phone is a Samsung Galaxy S25 FE. The user already has a messenger; Quill
 must not interfere with it. Everything is local: parsing, storage, notifications.
@@ -70,6 +78,10 @@ must not interfere with it. Everything is local: parsing, storage, notifications
 
 ### Non-goals (explicitly out)
 
+> **Superseded 2026-12-13:** sending, the default-SMS role, per-contact threads
+> and message notifications are now in scope. MMS/RCS and network features stay
+> out.
+
 - Sending SMS, becoming the default messenger, or handling MMS/RCS.
 - Notifications for contact messages (the system messenger already does that).
 - Per-contact threads, search, archiving, export, widgets, quick-settings tiles.
@@ -89,10 +101,10 @@ must not interfere with it. Everything is local: parsing, storage, notifications
 | 4 | Version `0.1.0`, `versionCode = major*10000+minor*100+patch`, `-PquillVersion`, `dist/Quill-v<version>.apk` | Matches InPlace; version always in the filename | decided | user |
 | 5 | Dedicated `quill-release.jks` + `keystore.properties`, gitignored; CI secrets | In-place updates need one stable key | decided | user |
 | 6 | PRs: build + unit tests + lint. Tags: signed APK + sha256 + release | Catches breakage on a public repo | decided | user |
-| 7 | MIT licence | Permissive, standard for small utilities | decided | user |
+| 7 | MIT licence — **superseded 2026-12-13: GPL-3.0-only** | Permissive, standard for small utilities | decided | user |
 | 8 | JVM parser tests over every real sample, Compose UI smoke test, lint | Parsing is the risk; UI is static | decided | user |
-| 9 | Read-only companion; never default messenger; never sends | The messenger stays untouched | decided | user |
-| 10 | Only bank SMS and saved-contact SMS; everything else discarded | No promo spam, no unknown-sender data | decided | user |
+| 9 | Read-only companion; never default messenger; never sends — **superseded 2026-12-13: role and sending added, browsing read-only without the role** | The messenger stays untouched | decided | user |
+| 10 | Only bank SMS and saved-contact SMS; everything else discarded — **superseded 2026-12-13: all threads browsable, blocking and filters replace silent discard** | No promo spam, no unknown-sender data | decided | user |
 | 11 | Sender registry; Bank Melli senders auto-discovered from a built-in body template | No manual setup on day one | decided | user |
 | 12 | One balance card per bank (one bank today); account number ignored | Matches the approved mockup | decided | user |
 | 13 | First run imports the whole inbox, capped by retention | The screen is never empty | decided | user |
