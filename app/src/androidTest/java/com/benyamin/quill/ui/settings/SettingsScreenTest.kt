@@ -2,6 +2,7 @@ package com.benyamin.quill.ui.settings
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.benyamin.quill.BuildConfig
+import com.benyamin.quill.data.messaging.ThreadFilter
 import com.benyamin.quill.data.model.Sender
 import com.benyamin.quill.data.model.SenderSource
 import com.benyamin.quill.permissions.PermissionStatus
@@ -37,13 +39,17 @@ class SettingsScreenTest {
         senders: List<Sender> = this.senders,
         status: PermissionStatus = PermissionStatus(true, true, true, true, true),
         onAddSender: suspend (String, String) -> Boolean = { _, _ -> true },
-        onBack: () -> Unit = {},
         onOpenGuide: () -> Unit = {},
-        onClearHistory: () -> Unit = {},
+        onOpenFilter: (ThreadFilter) -> Unit = {},
         onDefaultSms: () -> Unit = {},
         onToggleCodes: (Boolean) -> Unit = {},
         onToggleMessages: (Boolean) -> Unit = {},
+        onToggleUnknown: (Boolean) -> Unit = {},
         onRemoveSender: (Long) -> Unit = {},
+        messageNotifications: Boolean = true,
+        notifyUnknown: Boolean = false,
+        unknownCount: Int = 4,
+        blockedCount: Int = 2,
     ) {
         compose.setContent {
             QuillTheme {
@@ -52,16 +58,18 @@ class SettingsScreenTest {
                     status = status,
                     codeNotifications = true,
                     balanceNotifications = true,
-                    messageNotifications = true,
-                    balanceCount = 200,
-                    onBack = onBack,
+                    messageNotifications = messageNotifications,
+                    notifyUnknown = notifyUnknown,
+                    unknownCount = unknownCount,
+                    blockedCount = blockedCount,
                     onAddSender = onAddSender,
                     onRemoveSender = onRemoveSender,
                     onToggleCodes = onToggleCodes,
                     onToggleBalance = {},
                     onToggleMessages = onToggleMessages,
+                    onToggleUnknown = onToggleUnknown,
                     onOpenGuide = onOpenGuide,
-                    onClearHistory = onClearHistory,
+                    onOpenFilter = onOpenFilter,
                     onDefaultSms = onDefaultSms,
                 )
             }
@@ -70,32 +78,45 @@ class SettingsScreenTest {
 
     @Test
     fun rendersSectionsAndFooterAndInvokesNavigation() {
-        var backed = false
         var guide = false
-        var cleared = false
+        var filter: ThreadFilter? = null
         content(
-            onBack = { backed = true },
             onOpenGuide = { guide = true },
-            onClearHistory = { cleared = true },
+            onOpenFilter = { filter = it },
         )
 
-        compose.onNodeWithText("BANK SENDERS").assertIsDisplayed()
+        compose.onNodeWithText("MESSAGING").assertIsDisplayed()
+        compose.onNodeWithText("Default SMS app").assertIsDisplayed()
+        compose.onNodeWithText("Message notifications").assertIsDisplayed()
+        compose.onNodeWithText("Notify unknown senders").assertIsDisplayed()
+        compose.onNodeWithText("4 conversations").assertIsDisplayed()
+        compose.onNodeWithText("2 conversations").assertIsDisplayed()
+        compose.onNodeWithText("BANK SENDERS").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("BankMelli").assertIsDisplayed()
         compose.onNodeWithText("9830").assertIsDisplayed()
         compose.onNodeWithText("All five granted").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("200 balances stored")
-            .performScrollTo()
-            .assertIsDisplayed()
-        compose.onNodeWithText("Quill ${BuildConfig.VERSION_NAME}").assertIsDisplayed()
-        compose.onNodeWithText("No internet permission · Nothing leaves this phone")
-            .assertIsDisplayed()
+        compose.onNodeWithText("Clear history").assertDoesNotExist()
+        compose.onNodeWithText(
+            "Quill ${BuildConfig.VERSION_NAME} · GPL-3.0 · No internet permission",
+        ).performScrollTo().assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Unknown senders").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Blocked senders").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Permission guide").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Clear history").performScrollTo().performClick()
-        assertTrue(backed)
+        assertEquals(ThreadFilter.BLOCKED, filter)
         assertTrue(guide)
-        assertTrue(cleared)
+    }
+
+    @Test
+    fun unknownSwitchIsOffAndToggles() {
+        var unknown: Boolean? = null
+        content(onToggleUnknown = { unknown = it })
+
+        compose.onNodeWithContentDescription("Unknown sender notifications")
+            .assertIsOff()
+            .performClick()
+
+        assertEquals(true, unknown)
     }
 
     @Test
@@ -125,10 +146,12 @@ class SettingsScreenTest {
     fun togglesAndRemovalCallBack() {
         var codes: Boolean? = null
         var messages: Boolean? = null
+        var unknown: Boolean? = null
         var removed: Long? = null
         content(
             onToggleCodes = { codes = it },
             onToggleMessages = { messages = it },
+            onToggleUnknown = { unknown = it },
             onRemoveSender = { removed = it },
         )
 
@@ -136,9 +159,11 @@ class SettingsScreenTest {
         compose.onNodeWithContentDescription("Code notifications").performClick()
         compose.onNodeWithContentDescription("Message notifications").assertIsOn()
         compose.onNodeWithContentDescription("Message notifications").performClick()
+        compose.onNodeWithContentDescription("Unknown sender notifications").performClick()
         compose.onNodeWithContentDescription("Remove Bank Melli 9830").performClick()
         assertEquals(false, codes)
         assertEquals(false, messages)
+        assertEquals(true, unknown)
         assertEquals(2L, removed)
     }
 

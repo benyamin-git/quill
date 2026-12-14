@@ -54,7 +54,7 @@ class AppContainer(context: Context) {
     val openThread = MutableStateFlow<Long?>(null)
 
     val repository = QuillRepository(
-        senders, balances, codes, blockedSenders, threadSims, database,
+        senders, balances, codes, blockedSenders, threadSims,
     )
     val notifier = AndroidNotifier(context, settings)
     val ingestor = SmsIngestor(

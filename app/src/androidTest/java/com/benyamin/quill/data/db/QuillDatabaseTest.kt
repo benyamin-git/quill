@@ -166,19 +166,6 @@ class QuillDatabaseTest {
     }
 
     @Test
-    fun clearHistoryKeepsSendersAndTheCode() = runBlocking {
-        senders.insert(sender("9830"))
-        balances.insert(balance("h1", 100))
-        codes.replace(code("0162622", 100))
-
-        db.clearHistory()
-
-        assertEquals(0, balances.count())
-        assertEquals(1, senders.all().size)
-        assertNotNull(codes.latest())
-    }
-
-    @Test
     fun blockedSenderUpsertsOneNormalizedRow() = runBlocking {
         val blocked = BlockedSenderDao(db)
 

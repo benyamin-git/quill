@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.benyamin.quill.data.QuillRepository
+import com.benyamin.quill.data.messaging.MessagingStore
+import com.benyamin.quill.data.messaging.ThreadFilter
 import com.benyamin.quill.data.model.Sender
 import com.benyamin.quill.data.prefs.SettingsStore
 import com.benyamin.quill.permissions.PermissionMonitor
@@ -29,13 +31,16 @@ data class SettingsUiState(
     val codeNotifications: Boolean = true,
     val balanceNotifications: Boolean = true,
     val messageNotifications: Boolean = true,
-    val balanceCount: Int = 0,
+    val notifyUnknown: Boolean = false,
+    val unknownCount: Int = 0,
+    val blockedCount: Int = 0,
 )
 
 class SettingsViewModel(
     private val repository: QuillRepository,
     private val settings: SettingsStore,
     private val permissions: PermissionMonitor,
+    private val messaging: MessagingStore,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         SettingsUiState(status = permissions.status()),
@@ -59,10 +64,19 @@ class SettingsViewModel(
                 _state.update { it.copy(messageNotifications = enabled) }
             }
         }
+        viewModelScope.launch {
+            settings.notifyUnknown.collect { enabled ->
+                _state.update { it.copy(notifyUnknown = enabled) }
+            }
+        }
     }
 
     fun refreshStatus() {
         _state.update { it.copy(status = permissions.status()) }
+    }
+
+    fun refresh() {
+        viewModelScope.launch { load() }
     }
 
     suspend fun addSender(label: String, address: String): Boolean = try {
@@ -88,17 +102,19 @@ class SettingsViewModel(
         viewModelScope.launch { settings.setMessageNotifications(enabled) }
     }
 
-    fun clearHistory() {
-        viewModelScope.launch { repository.clearHistory() }
+    fun setUnknownNotifications(enabled: Boolean) {
+        viewModelScope.launch { settings.setNotifyUnknown(enabled) }
     }
 
     private suspend fun load() = withContext(Dispatchers.IO) {
         val senders = repository.senders()
-        val balanceCount = repository.balanceCount()
+        val unknownCount = messaging.threads(ThreadFilter.UNKNOWN, null).size
+        val blockedCount = repository.blockedCount()
         _state.update {
             it.copy(
                 senders = senders,
-                balanceCount = balanceCount,
+                unknownCount = unknownCount,
+                blockedCount = blockedCount,
             )
         }
     }
@@ -107,9 +123,10 @@ class SettingsViewModel(
         private val repository: QuillRepository,
         private val settings: SettingsStore,
         private val permissions: PermissionMonitor,
+        private val messaging: MessagingStore,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            SettingsViewModel(repository, settings, permissions) as T
+            SettingsViewModel(repository, settings, permissions, messaging) as T
     }
 }

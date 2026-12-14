@@ -32,11 +32,12 @@ class MessagesViewModel(
     private val threadSims: ThreadSimStore,
     private val notifier: Notifier,
     private val repository: QuillRepository,
+    initialFilter: ThreadFilter = ThreadFilter.ALL,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(MessagesUiState())
+    private val _state = MutableStateFlow(MessagesUiState(filter = initialFilter))
     val state: StateFlow<MessagesUiState> = _state.asStateFlow()
 
-    private val filter = MutableStateFlow(ThreadFilter.ALL)
+    private val filter = MutableStateFlow(initialFilter)
     private val query = MutableStateFlow("")
     private val refreshKey = MutableStateFlow(0)
 
@@ -143,6 +144,7 @@ class MessagesViewModel(
         private val threadSims: ThreadSimStore,
         private val notifier: Notifier,
         private val repository: QuillRepository,
+        private val initialFilter: ThreadFilter = ThreadFilter.ALL,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
@@ -152,6 +154,7 @@ class MessagesViewModel(
                 threadSims,
                 notifier,
                 repository,
+                initialFilter,
             ) as T
     }
 }

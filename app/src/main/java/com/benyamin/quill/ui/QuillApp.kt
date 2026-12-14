@@ -4,9 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +27,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.benyamin.quill.AppContainer
 import com.benyamin.quill.ComposeRequest
+import com.benyamin.quill.data.messaging.ThreadFilter
 import com.benyamin.quill.notify.copyMessage
 import com.benyamin.quill.permissions.PermissionStatus
 import com.benyamin.quill.ui.components.QuillBottomBar
@@ -48,7 +47,6 @@ import com.benyamin.quill.ui.messages.NewMessageScreen
 import com.benyamin.quill.ui.messages.NewMessageViewModel
 import com.benyamin.quill.ui.settings.SettingsScreen
 import com.benyamin.quill.ui.settings.SettingsViewModel
-import com.benyamin.quill.ui.theme.QuillColors
 import com.benyamin.quill.ui.theme.QuillTheme
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -153,7 +151,18 @@ fun QuillApp(
                         )
                     }
                 }
-                composable("messages") {
+                composable(
+                    route = "messages?filter={filter}",
+                    arguments = listOf(
+                        navArgument("filter") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        },
+                    ),
+                ) { backStack ->
+                    val initialFilter = ThreadFilter.entries.firstOrNull {
+                        it.name == backStack.arguments?.getString("filter")
+                    } ?: ThreadFilter.ALL
                     val viewModel: MessagesViewModel = viewModel(
                         factory = MessagesViewModel.Factory(
                             store = container.messaging,
@@ -161,6 +170,7 @@ fun QuillApp(
                             threadSims = container.threadSims,
                             notifier = container.notifier,
                             repository = container.repository,
+                            initialFilter = initialFilter,
                         ),
                     )
                     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -360,12 +370,13 @@ fun QuillApp(
                             container.repository,
                             container.settings,
                             container.permissions,
+                            container.messaging,
                         ),
                     )
                     val ui by viewModel.state.collectAsStateWithLifecycle()
-                    var confirmClear by rememberSaveable { mutableStateOf(false) }
                     LifecycleResumeEffect(Unit) {
                         viewModel.refreshStatus()
+                        viewModel.refresh()
                         onPauseOrDispose {}
                     }
                     SettingsScreen(
@@ -374,50 +385,24 @@ fun QuillApp(
                         codeNotifications = ui.codeNotifications,
                         balanceNotifications = ui.balanceNotifications,
                         messageNotifications = ui.messageNotifications,
-                        balanceCount = ui.balanceCount,
-                        onBack = { nav.popBackStack() },
+                        notifyUnknown = ui.notifyUnknown,
+                        unknownCount = ui.unknownCount,
+                        blockedCount = ui.blockedCount,
                         onAddSender = viewModel::addSender,
                         onRemoveSender = viewModel::removeSender,
                         onToggleCodes = viewModel::setCodeNotifications,
                         onToggleBalance = viewModel::setBalanceNotifications,
                         onToggleMessages = viewModel::setMessageNotifications,
+                        onToggleUnknown = viewModel::setUnknownNotifications,
                         onOpenGuide = { nav.navigate("guide") },
-                        onClearHistory = { confirmClear = true },
+                        onOpenFilter = { filter ->
+                            nav.navigate("messages?filter=${filter.name}")
+                        },
                         onDefaultSms = onDefaultSms,
                     )
-                    if (confirmClear) {
-                        AlertDialog(
-                            onDismissRequest = { confirmClear = false },
-                            containerColor = QuillColors.Surface2,
-                            titleContentColor = QuillColors.Text,
-                            textContentColor = QuillColors.Text2,
-                            title = { Text("Clear history?") },
-                            text = {
-                                Text(
-                                    "This removes balance events and contact messages. " +
-                                        "Bank senders and settings stay.",
-                                )
-                            },
-                            confirmButton = {
-                                TextButton(
-                                    onClick = {
-                                        confirmClear = false
-                                        viewModel.clearHistory()
-                                    },
-                                ) {
-                                    Text("Clear", color = QuillColors.Loss)
-                                }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { confirmClear = false }) {
-                                    Text("Cancel", color = QuillColors.Text2)
-                                }
-                            },
-                        )
-                    }
                 }
             }
-            val tab = QuillTab.entries.firstOrNull { it.route == route }
+            val tab = QuillTab.entries.firstOrNull { it.route == route?.substringBefore('?') }
             if (tab != null) {
                 QuillBottomBar(
                     current = tab,

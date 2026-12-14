@@ -1,7 +1,6 @@
 package com.benyamin.quill.data
 
 import android.database.sqlite.SQLiteConstraintException
-import com.benyamin.quill.data.db.QuillDatabase
 import com.benyamin.quill.data.model.BalanceEvent
 import com.benyamin.quill.data.model.BankBalance
 import com.benyamin.quill.data.model.BlockedSender
@@ -26,7 +25,6 @@ class QuillRepository(
     private val codes: CodeStore,
     private val blocked: BlockedSenderStore,
     private val sims: ThreadSimStore,
-    private val db: QuillDatabase,
 ) {
     private val _revision = MutableStateFlow(0L)
     val revision: StateFlow<Long> = _revision.asStateFlow()
@@ -36,7 +34,6 @@ class QuillRepository(
     }
 
     suspend fun balances(): List<BankBalance> = balances.latestPerBank()
-    suspend fun balanceCount(): Int = balances.count()
     suspend fun latestCode(): LatestCode? = codes.latest()
     suspend fun senders(): List<Sender> = senders.all()
     suspend fun history(bankId: String): List<BalanceEvent> = balances.history(bankId)
@@ -59,11 +56,6 @@ class QuillRepository(
 
     suspend fun removeSender(id: Long) {
         senders.delete(id)
-        bump()
-    }
-
-    suspend fun clearHistory() {
-        db.clearHistory()
         bump()
     }
 

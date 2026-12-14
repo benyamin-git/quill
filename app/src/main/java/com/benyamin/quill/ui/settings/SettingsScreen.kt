@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.benyamin.quill.BuildConfig
 import com.benyamin.quill.R
+import com.benyamin.quill.data.messaging.ThreadFilter
 import com.benyamin.quill.data.model.Sender
 import com.benyamin.quill.permissions.PermissionStatus
 import com.benyamin.quill.ui.components.ButtonShape
@@ -63,15 +64,17 @@ fun SettingsScreen(
     codeNotifications: Boolean,
     balanceNotifications: Boolean,
     messageNotifications: Boolean,
-    balanceCount: Int,
-    onBack: () -> Unit,
+    notifyUnknown: Boolean,
+    unknownCount: Int,
+    blockedCount: Int,
     onAddSender: suspend (label: String, address: String) -> Boolean,
     onRemoveSender: (Long) -> Unit,
     onToggleCodes: (Boolean) -> Unit,
     onToggleBalance: (Boolean) -> Unit,
     onToggleMessages: (Boolean) -> Unit,
+    onToggleUnknown: (Boolean) -> Unit,
     onOpenGuide: () -> Unit,
-    onClearHistory: () -> Unit,
+    onOpenFilter: (ThreadFilter) -> Unit,
     onDefaultSms: () -> Unit,
 ) {
     var showAddSender by rememberSaveable { mutableStateOf(false) }
@@ -82,7 +85,7 @@ fun SettingsScreen(
             .background(QuillColors.Background)
             .statusBarsPadding(),
     ) {
-        SettingsHeader(onBack)
+        SettingsHeader()
         Column(
             Modifier
                 .weight(1f)
@@ -102,6 +105,34 @@ fun SettingsScreen(
                     },
                     value = if (status.defaultSms) "Active" else null,
                     onClick = onDefaultSms,
+                )
+                HorizontalDivider(color = QuillColors.LineSoft)
+                SwitchRow(
+                    title = "Message notifications",
+                    subtitle = "One card per conversation",
+                    description = "Message notifications",
+                    checked = messageNotifications,
+                    onCheckedChange = onToggleMessages,
+                )
+                HorizontalDivider(color = QuillColors.LineSoft)
+                SwitchRow(
+                    title = "Notify unknown senders",
+                    subtitle = "Numeric senders you have not saved",
+                    description = "Unknown sender notifications",
+                    checked = notifyUnknown,
+                    onCheckedChange = onToggleUnknown,
+                )
+                HorizontalDivider(color = QuillColors.LineSoft)
+                ActionRow(
+                    title = "Unknown senders",
+                    subtitle = "$unknownCount conversations",
+                    onClick = { onOpenFilter(ThreadFilter.UNKNOWN) },
+                )
+                HorizontalDivider(color = QuillColors.LineSoft)
+                ActionRow(
+                    title = "Blocked senders",
+                    subtitle = "$blockedCount conversations",
+                    onClick = { onOpenFilter(ThreadFilter.BLOCKED) },
                 )
             }
 
@@ -144,14 +175,6 @@ fun SettingsScreen(
                     checked = balanceNotifications,
                     onCheckedChange = onToggleBalance,
                 )
-                HorizontalDivider(color = QuillColors.LineSoft)
-                SwitchRow(
-                    title = "Messages",
-                    subtitle = "Saved contacts only",
-                    description = "Message notifications",
-                    checked = messageNotifications,
-                    onCheckedChange = onToggleMessages,
-                )
             }
 
             Text("APP", Modifier.padding(top = 20.dp, bottom = 8.dp), style = LabelStyle)
@@ -164,12 +187,6 @@ fun SettingsScreen(
                         "${status.grantedCount} of 5 granted"
                     },
                     onClick = onOpenGuide,
-                )
-                HorizontalDivider(color = QuillColors.LineSoft)
-                ActionRow(
-                    title = "Clear history",
-                    subtitle = "$balanceCount balances stored",
-                    onClick = onClearHistory,
                 )
             }
             Spacer(Modifier.height(16.dp))
@@ -187,29 +204,14 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsHeader(onBack: () -> Unit) {
+private fun SettingsHeader() {
     Row(
         Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .padding(start = 8.dp, end = 16.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(48.dp)
-                .clickable(role = Role.Button, onClick = onBack)
-                .semantics { contentDescription = "Back" },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_left),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = QuillColors.Text2,
-            )
-        }
-        Spacer(Modifier.width(4.dp))
         Text(
             "Settings",
             fontSize = 16.sp,
@@ -450,14 +452,7 @@ private fun SettingsFooter() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "Quill ${BuildConfig.VERSION_NAME}",
-            fontSize = 11.sp,
-            lineHeight = 19.8.sp,
-            color = QuillColors.Text2,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            "No internet permission · Nothing leaves this phone",
+            "Quill ${BuildConfig.VERSION_NAME} · GPL-3.0 · No internet permission",
             fontSize = 11.sp,
             lineHeight = 19.8.sp,
             color = QuillColors.Text2,

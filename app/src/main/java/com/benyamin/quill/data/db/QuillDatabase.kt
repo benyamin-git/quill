@@ -97,18 +97,6 @@ class QuillDatabase(context: Context, name: String? = "quill.db") :
             """.trimIndent(),
         )
     }
-
-    /** Removes the balance timeline; senders, the latest code, and settings stay. */
-    fun clearHistory() {
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            db.delete("balances", null, null)
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-    }
 }
 
 internal fun ContentValues.putNullable(key: String, value: String?) {
