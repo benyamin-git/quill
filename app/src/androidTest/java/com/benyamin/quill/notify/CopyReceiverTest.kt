@@ -57,7 +57,16 @@ class CopyReceiverTest {
         assertTrue(manager.activeNotifications.any { it.id == CODES })
 
         val clipboard = context.getSystemService(ClipboardManager::class.java)
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // Clipboard access is focus-gated; wait for the window before tapping.
+            var focused = false
+            val focusDeadline = SystemClock.uptimeMillis() + 3_000
+            while (SystemClock.uptimeMillis() < focusDeadline && !focused) {
+                scenario.onActivity { focused = it.hasWindowFocus() }
+                if (!focused) SystemClock.sleep(50)
+            }
+            assertTrue("MainActivity needs window focus for the clipboard", focused)
+
             CopyReceiver().onReceive(
                 context,
                 Intent(context, CopyReceiver::class.java).putExtra(EXTRA_CODE, "0162622"),

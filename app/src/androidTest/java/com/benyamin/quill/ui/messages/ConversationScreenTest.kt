@@ -190,7 +190,7 @@ class ConversationScreenTest {
             .assertIsDisplayed()
         compose.onNodeWithTag(bubbleTag(7)).performClick()
 
-        assertEquals(7, retried?.id)
+        assertEquals(7L, retried?.id)
     }
 
     @Test

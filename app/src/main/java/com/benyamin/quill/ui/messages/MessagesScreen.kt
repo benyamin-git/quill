@@ -167,6 +167,15 @@ fun MessagesScreen(
             )
         }
     }
+    pendingDelete?.let { thread ->
+        DeleteDialog(
+            onConfirm = {
+                pendingDelete = null
+                onDelete(thread)
+            },
+            onDismiss = { pendingDelete = null },
+        )
+    }
 }
 
 @Composable

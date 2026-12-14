@@ -206,7 +206,7 @@ class QuillDatabaseTest {
         }
         first.writableDatabase.apply {
             execSQL(
-                """"
+                """
                 CREATE TABLE messages (
                   id INTEGER PRIMARY KEY AUTOINCREMENT,
                   address TEXT NOT NULL,

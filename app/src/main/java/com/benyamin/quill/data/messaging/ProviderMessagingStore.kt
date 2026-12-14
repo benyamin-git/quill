@@ -54,7 +54,7 @@ class ProviderMessagingStore(
                         summary.threadId in snippetIds ||
                         summary.matches(needle))
             }
-        } catch (_: SecurityException) {
+        } catch (_: Exception) {
             emptyList()
         }
     }
@@ -83,7 +83,7 @@ class ProviderMessagingStore(
             }
             resolver.query(Telephony.Sms.CONTENT_URI, SMS_COLUMNS, args, null)?.use { cursor ->
                 buildList {
-                    while (cursor.moveToNext()) {
+                    while (cursor.moveToNext() && size < limit) {
                         add(
                             MessageRow(
                                 id = cursor.getLong(
@@ -143,13 +143,13 @@ class ProviderMessagingStore(
     override suspend fun unreadCount(): Int = withContext(Dispatchers.IO) {
         try {
             resolver.query(
-                Telephony.Threads.CONTENT_URI,
+                SIMPLE_THREADS,
                 arrayOf(Telephony.Threads._ID),
                 "${Telephony.Threads.MESSAGE_COUNT} > 0 AND ${Telephony.Threads.READ} = 0",
                 null,
                 null,
             )?.use { it.count } ?: 0
-        } catch (_: SecurityException) {
+        } catch (_: Exception) {
             0
         }
     }
@@ -187,7 +187,7 @@ class ProviderMessagingStore(
                 .firstOrNull { (_, value) -> PhoneNumbers.normalize(value) == key }
                 ?.key ?: return@withContext null
             resolver.query(
-                Telephony.Threads.CONTENT_URI,
+                SIMPLE_THREADS,
                 arrayOf(Telephony.Threads._ID),
                 "${Telephony.Threads.RECIPIENT_IDS} = ?",
                 arrayOf(canonicalId.toString()),
@@ -270,7 +270,7 @@ class ProviderMessagingStore(
     private fun readThreads(): List<RawThread> {
         val addresses = canonicalAddresses()
         return resolver.query(
-            Telephony.Threads.CONTENT_URI,
+            SIMPLE_THREADS,
             THREAD_COLUMNS,
             "${Telephony.Threads.MESSAGE_COUNT} > 0",
             null,
@@ -313,7 +313,7 @@ class ProviderMessagingStore(
             .replace("%", "\\%")
             .replace("_", "\\_")
         return resolver.query(
-            Telephony.Threads.CONTENT_URI,
+            SIMPLE_THREADS,
             arrayOf(Telephony.Threads._ID),
             "${Telephony.Threads.MESSAGE_COUNT} > 0 AND " +
                 "${Telephony.Threads.SNIPPET} LIKE ? ESCAPE '\\'",
@@ -364,6 +364,15 @@ class ProviderMessagingStore(
 
     private companion object {
         val CANONICAL_ADDRESSES: Uri = Uri.parse("content://mms-sms/canonical-addresses")
+
+        /**
+         * The default conversations view unions SMS and MMS and cannot project
+         * thread-only columns such as recipient_ids, snippet or message_count.
+         * `simple=true` reads the threads table directly.
+         */
+        val SIMPLE_THREADS: Uri = Telephony.Threads.CONTENT_URI.buildUpon()
+            .appendQueryParameter("simple", "true")
+            .build()
 
         val THREAD_COLUMNS = arrayOf(
             Telephony.Threads._ID,

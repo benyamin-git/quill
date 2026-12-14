@@ -130,7 +130,7 @@ class MainScreenTest {
         var copied: String? = null
         content(state(messageCount = 3, shown = 3), onCopyCode = { copied = it })
 
-        compose.onNodeWithContentDescription("Copy bank code 0162622").performClick()
+        compose.onNodeWithContentDescription("Copy code 0162622").performClick()
         assertEquals("0162622", copied)
     }
 

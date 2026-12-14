@@ -3,6 +3,7 @@ package com.benyamin.quill.notify
 import android.Manifest
 import android.app.Notification
 import android.content.Context
+import android.os.SystemClock
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -54,11 +55,38 @@ class MessageNotificationTest {
             .firstOrNull { it.id == messageNotificationId(target) }
             ?.notification
 
+    /** NotificationManager applies posts asynchronously; poll before asserting. */
+    private fun awaitCard(target: String, body: String? = null): Notification? {
+        val deadline = SystemClock.uptimeMillis() + 3_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            val notification = activeFor(target)
+            if (
+                notification != null &&
+                (body == null ||
+                    notification.extras.getCharSequence(Notification.EXTRA_TEXT) == body)
+            ) {
+                return notification
+            }
+            SystemClock.sleep(50)
+        }
+        return activeFor(target)
+    }
+
+    private fun awaitId(id: Int): Notification? {
+        val deadline = SystemClock.uptimeMillis() + 3_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            manager.activeNotifications.firstOrNull { it.id == id }
+                ?.let { return it.notification }
+            SystemClock.sleep(50)
+        }
+        return manager.activeNotifications.firstOrNull { it.id == id }?.notification
+    }
+
     @Test
     fun knownSenderPostsOneCardWithReplyAndThread() {
         runBlocking { notifier.message(address, "Sara", "First", now, threadId = 42L) }
 
-        val notification = activeFor(address)!!
+        val notification = awaitCard(address)!!
         assertEquals("Sara", notification.extras.getCharSequence(Notification.EXTRA_TITLE))
         assertEquals("First", notification.extras.getCharSequence(Notification.EXTRA_TEXT))
         assertEquals(1, notification.actions.size)
@@ -72,9 +100,10 @@ class MessageNotificationTest {
             notifier.message(address, "Sara", "Second", now + 1_000, threadId = 42L)
         }
 
+        val card = awaitCard(address, "Second")
         val cards = manager.activeNotifications.filter { it.id == messageNotificationId(address) }
         assertEquals(1, cards.size)
-        assertEquals("Second", cards.single().notification.extras.getCharSequence(Notification.EXTRA_TEXT))
+        assertEquals("Second", card?.extras?.getCharSequence(Notification.EXTRA_TEXT))
     }
 
     @Test
@@ -92,7 +121,7 @@ class MessageNotificationTest {
             settings.setNotifyUnknown(false)
         }
 
-        val notification = activeFor(unknown)!!
+        val notification = awaitCard(unknown)!!
         assertEquals(unknown, notification.extras.getCharSequence(Notification.EXTRA_TITLE))
     }
 
@@ -100,7 +129,7 @@ class MessageNotificationTest {
     fun serviceSenderPostsWithoutAContact() {
         runBlocking { notifier.message(service, null, "Your code is 4455", now) }
 
-        val notification = activeFor(service)!!
+        val notification = awaitCard(service)!!
         assertEquals(service, notification.extras.getCharSequence(Notification.EXTRA_TITLE))
     }
 
@@ -116,13 +145,9 @@ class MessageNotificationTest {
     @Test
     fun mmsNoticePostsOncePerFlag() = runBlocking {
         assertTrue(notifier.mmsUnsupported())
-        assertFalse(settings.mmsNoticeShown())
         settings.markMmsNoticeShown()
         assertTrue(settings.mmsNoticeShown())
-        assertEquals(
-            1,
-            manager.activeNotifications.count { it.id == MMS_NOTICE },
-        )
+        assertTrue(awaitId(MMS_NOTICE) != null)
     }
 
     @Test

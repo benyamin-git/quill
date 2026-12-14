@@ -2,6 +2,8 @@ package com.benyamin.quill.sms
 
 import android.content.ContentUris
 import android.content.Context
+import android.os.Build
+import android.os.SystemClock
 import android.provider.Telephony
 import android.telephony.SmsManager
 import androidx.test.core.app.ApplicationProvider
@@ -182,6 +184,58 @@ class SmsSenderTest {
                 assertEquals(Telephony.Sms.MESSAGE_TYPE_OUTBOX, typeOf(cursor))
                 assertEquals(Telephony.Sms.STATUS_PENDING, statusOf(cursor))
             }
+        } finally {
+            deleteRow(id)
+        }
+    }
+
+    @Test
+    fun multipartOutboxRowKeepsTheWholeBody() = runBlocking {
+        assumeTrue("Needs the default SMS role", role.isHeld())
+        val body = "a".repeat(200)
+        assertEquals(2, SmsText.parts(body))
+        val thread = Telephony.Threads.getOrCreateThreadId(context, address)
+        val id = SmsRows.insertOutbox(context, address, body, thread, null)
+        try {
+            withRow(id) { cursor ->
+                assertEquals(
+                    body,
+                    cursor.getString(cursor.getColumnIndexOrThrow(Telephony.Sms.BODY)),
+                )
+                assertEquals(Telephony.Sms.MESSAGE_TYPE_OUTBOX, typeOf(cursor))
+            }
+        } finally {
+            deleteRow(id)
+        }
+    }
+
+    @Test
+    fun selfSendFlipsTheOutboxRowToSent() = runBlocking {
+        assumeTrue("Emulator self-send only", Build.HARDWARE == "ranchu")
+        assumeTrue("Needs the default SMS role", role.isHeld())
+        val thread = Telephony.Threads.getOrCreateThreadId(context, address)
+        val result = sender().send(address, "Quill self send", threadId = thread)
+        val id = result.getOrElse { failure ->
+            throw AssertionError("Send failed: $failure")
+        }
+
+        try {
+            var type = -1
+            val deadline = SystemClock.uptimeMillis() + 20_000
+            while (
+                SystemClock.uptimeMillis() < deadline &&
+                type != Telephony.Sms.MESSAGE_TYPE_SENT &&
+                type != Telephony.Sms.MESSAGE_TYPE_FAILED
+            ) {
+                withRow(id) { cursor -> type = typeOf(cursor) }
+                if (
+                    type != Telephony.Sms.MESSAGE_TYPE_SENT &&
+                    type != Telephony.Sms.MESSAGE_TYPE_FAILED
+                ) {
+                    SystemClock.sleep(200)
+                }
+            }
+            assertEquals(Telephony.Sms.MESSAGE_TYPE_SENT, type)
         } finally {
             deleteRow(id)
         }

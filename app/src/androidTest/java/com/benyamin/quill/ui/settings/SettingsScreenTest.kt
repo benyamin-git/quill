@@ -98,7 +98,7 @@ class SettingsScreenTest {
         compose.onNodeWithText("Clear history").assertDoesNotExist()
         compose.onNodeWithText(
             "Quill ${BuildConfig.VERSION_NAME} · GPL-3.0 · No internet permission",
-        ).performScrollTo().assertIsDisplayed()
+        ).assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Unknown senders").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Blocked senders").performScrollTo().performClick()
