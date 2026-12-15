@@ -107,3 +107,54 @@
 **Departures:** The thread list and conversation abandon the feed-card pattern for scanning density; bubbles and hairlines are the messenger's own hierarchy. Glass is deliberately absent from every messenger surface so the home remains the only glass destination. The app has only an OLED theme, so no Light or Dark rendering is shown.
 
 **Amendment (2026-12-14):** The Settings mockup still shows the Data / Clear history row. Spec decision D44 removes that row in 0.3.0; the rest of the mockup stands.
+
+---
+
+# Home cap and multi-select — decisions
+
+**Approved:** 2026-12-14
+**Style direction:** Focused — OLED only, blue accent, house fonts
+**Coverage:** OLED, Android phone 411×891; one direction
+**Visual direction:** The approved quiet-field home keeps its glass balance and code cards. The message section gets a fixed cap at the height of three compact two-line cards (286 px in the mockup), fades only where content exceeds the cap, and has no chevrons. A static 2% monochrome grain sits over the quiet field. Two or more banks become an 84%-wide horizontal strip with the next card peeking. The Messages screen gains a More menu, long-press selection with primary-filled rows, a contextual action bar, and a multi-delete dialog.
+
+**Screens:**
+- Home, three compact cards — fixed cap, no chevron, 2% grain
+- Home, long and extra messages — clipped and faded at the cap
+- Home, two banks — horizontal 84% strip with a peek
+- Home, large type — fewer messages, still no page scroll
+- Home, empty — no chevrons
+- Messages, normal — More button in the top bar
+- Messages, More menu — Mark all as read, Select conversations
+- Messages, selection — two known threads, primary-filled rows
+- Messages, selection with unknown senders — Block appears
+- Messages, multi-delete — confirmation with the count
+
+**Shots:**
+- `docs/mockups/shots/fix-01-home.png`
+- `docs/mockups/shots/fix-02-home-clipped.png`
+- `docs/mockups/shots/fix-03-home-banks.png`
+- `docs/mockups/shots/fix-04-home-large.png`
+- `docs/mockups/shots/fix-05-home-empty.png`
+- `docs/mockups/shots/fix-06-messages.png`
+- `docs/mockups/shots/fix-07-more-menu.png`
+- `docs/mockups/shots/fix-08-select.png`
+- `docs/mockups/shots/fix-09-select-unknown.png`
+- `docs/mockups/shots/fix-10-delete.png`
+
+**Decisions:**
+- The message section is capped at three compact cards; longer content is clipped at the cap. No Show more or Show fewer chevrons remain.
+- The section head gains no action; the Messages tab is the only route to the full list.
+- The cap fade reads as a hard cutoff in the static mockup. The implementation must render a true vertical alpha gradient over the cap edge, and that is a named verification item, not a cosmetic detail.
+- At 200% font the cap shrinks and fewer messages show; the home page itself never scrolls. The large-type mockup is a ~150% approximation.
+- Backdrop noise is static, monochrome, and 2% opacity; it never animates.
+- Two or more banks use a horizontal strip of 84%-wide cards with the next card peeking and snap-to-card scrolling. One bank keeps the full-width card.
+- Long-press or the More menu enters selection. The More menu also offers Mark all as read.
+- Selection hides the filter chips and helper, replaces the top bar, and hides inline Unknown-row actions.
+- Selected rows use the house solid-primary fill with on-primary content and a check in place of the avatar.
+- The selection bar offers Select all, Mark read, Mark unread, Delete, plus Block when every selected sender is unknown.
+- Select all selects the rows visible under the active filter and search.
+- Multi-delete asks for confirmation with the selected count.
+- The tab bar stays visible during selection; the compose FAB is hidden.
+
+**Departures:** None from the house style. The selected-row fill is the documented selected state; the grain is a request-level addition to the approved quiet field, not a new visual system.
+

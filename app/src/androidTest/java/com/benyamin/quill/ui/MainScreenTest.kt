@@ -1,12 +1,15 @@
 package com.benyamin.quill.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.unit.dp
 import com.benyamin.quill.ui.main.BalanceUi
 import com.benyamin.quill.ui.main.CodeUi
 import com.benyamin.quill.ui.main.MainScreen
@@ -31,7 +34,7 @@ class MainScreenTest {
             id = it.toLong(),
             name = "Person $it",
             initial = "P",
-            body = "Body number $it",
+            body = "Body number $it with enough words to wrap onto a second line.",
             occurredAt = now - it * 60_000L,
         )
     }
@@ -40,9 +43,10 @@ class MainScreenTest {
         messageCount: Int = 8,
         shown: Int = 8,
         code: CodeUi? = CodeUi("0162622", "Bank Melli", "اسنپ", 2_360_000, now - 120_000),
+        balances: List<BalanceUi>? = null,
         withBalance: Boolean = true,
     ) = MainUiState(
-        balances = if (withBalance) {
+        balances = balances ?: if (withBalance) {
             listOf(BalanceUi("bank-melli", "Bank Melli", 15_260_000, now - 120_000))
         } else {
             emptyList()
@@ -68,7 +72,7 @@ class MainScreenTest {
     }
 
     @Test
-    fun collapsedMainShowsBalanceCodeAndThreeMessages() {
+    fun homeShowsBalanceCodeAndCappedMessagesWithoutChevrons() {
         var settings = false
         compose.setContent {
             QuillTheme {
@@ -84,38 +88,47 @@ class MainScreenTest {
 
         compose.onNodeWithText("1,526 T").assertIsDisplayed()
         compose.onNodeWithText("0162622").assertIsDisplayed()
-        compose.onNodeWithText("Body number 1").assertIsDisplayed()
-        compose.onNodeWithText("Body number 2").assertIsDisplayed()
-        compose.onNodeWithText("Body number 3").assertIsDisplayed()
-        compose.onNodeWithText("Body number 4").assertDoesNotExist()
+        compose.onNodeWithText("Body number 1", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Body number 2", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Body number 3", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Body number 4", substring = true).assertIsNotDisplayed()
+        compose.onNodeWithTag("home-message-cap").assertExists()
+        compose.onNodeWithContentDescription("Show more messages").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Show fewer messages").assertDoesNotExist()
         compose.onNodeWithText("12").assertIsDisplayed()
         compose.onNodeWithContentDescription("Settings").performClick()
         assertTrue(settings)
     }
 
     @Test
-    fun expandsAllMessagesAndCollapsesBackToThree() {
-        content(state(messageCount = 8))
+    fun singleBankRendersFullWidth() {
+        content(state(messageCount = 3, shown = 3))
 
-        compose.onNodeWithText("Body number 4").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Show more messages").performClick()
-        compose.onNodeWithText("Body number 8").assertExists()
-        compose.onNodeWithContentDescription("Show fewer messages")
-            .performScrollTo()
-            .performClick()
-        compose.onNodeWithText("Body number 4").assertDoesNotExist()
+        val rootWidth = compose.onRoot().fetchSemanticsNode().size.width
+        val expectedWidth = rootWidth - compose.density.run { 32.dp.roundToPx() }
+        val bankWidth = compose.onNodeWithTag("home-bank-single")
+            .fetchSemanticsNode()
+            .size
+            .width
+
+        assertEquals(expectedWidth, bankWidth)
     }
 
     @Test
-    fun collapsesAfterOneExpansionWithoutReachingTheEnd() {
-        content(state(messageCount = 20, shown = 20))
+    fun twoBanksRenderInAStrip() {
+        content(
+            state(
+                messageCount = 3,
+                shown = 3,
+                balances = listOf(
+                    BalanceUi("bank-melli", "Bank Melli", 15_260_000, now - 120_000),
+                    BalanceUi("bank-saderat", "Bank Saderat", 8_400_000, now - 60_000),
+                ),
+            ),
+        )
 
-        compose.onNodeWithContentDescription("Show more messages").performClick()
-        compose.onNodeWithText("Body number 8").assertExists()
-        compose.onNodeWithContentDescription("Show fewer messages")
-            .performScrollTo()
-            .performClick()
-        compose.onNodeWithText("Body number 4").assertDoesNotExist()
+        compose.onNodeWithText("Bank Melli").assertIsDisplayed()
+        compose.onNodeWithText("Bank Saderat").assertExists()
     }
 
     @Test
@@ -157,5 +170,6 @@ class MainScreenTest {
         compose.onNodeWithText("No messages yet").assertIsDisplayed()
         compose.onNodeWithText("No code yet").assertIsDisplayed()
         compose.onNodeWithContentDescription("Show more messages").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Show fewer messages").assertDoesNotExist()
     }
 }

@@ -2,6 +2,7 @@ package com.benyamin.quill.sms
 
 import android.content.ContentUris
 import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Telephony
@@ -62,6 +63,7 @@ class SmsSenderTest {
         ): List<MessageRow> = emptyList()
 
         override suspend fun markRead(threadId: Long) = Unit
+        override suspend fun markUnread(threadId: Long) = Unit
         override suspend fun unreadCount(): Int = 0
         override suspend fun deleteThread(threadId: Long) = Unit
         override suspend fun deleteMessage(messageId: Long) = Unit
@@ -255,11 +257,21 @@ class SmsSenderTest {
         assertTrue(result.exceptionOrNull() is SendFailure.Blocked)
     }
 
+    private class NoRoleContext(base: Context) : ContextWrapper(base) {
+        override fun getSystemService(name: String): Any? =
+            if (name == Context.ROLE_SERVICE) null else super.getSystemService(name)
+    }
+
     @Test
     fun sendRejectsAMissingRoleBeforeTouchingTheProvider() = runBlocking {
-        assumeTrue("Only meaningful without the role", !role.isHeld())
-
-        val result = sender().send(address, "Hello")
+        val noRole = SmsRole(NoRoleContext(context))
+        val result = SmsSender(
+            context,
+            FakeMessaging(),
+            FakeBlocked(emptySet()),
+            FakeSims(),
+            noRole,
+        ).send(address, "Hello")
 
         assertTrue(result.exceptionOrNull() is SendFailure.NoRole)
     }

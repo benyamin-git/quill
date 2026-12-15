@@ -77,10 +77,11 @@ class ActionsTest {
         messages: List<MessageRow> = listOf(message(1)),
         blocked: Boolean = false,
         isContact: Boolean = true,
+        address: String = "+15550001111",
     ) = ConversationUiState(
         threadId = 42L,
-        address = "+15550001111",
-        title = if (isContact) "Sara Nolan" else "+15550001111",
+        address = address,
+        title = if (isContact) "Sara Nolan" else address,
         messages = messages,
         page = 1,
         canLoadEarlier = false,
@@ -249,6 +250,33 @@ class ActionsTest {
     }
 
     @Test
+    fun shortNumberConversationOffersAddToContacts() {
+        var added = ""
+        compose.setContent {
+            QuillTheme {
+                ConversationScreen(
+                    state = state(isContact = false, address = "3000 1234"),
+                    now = now,
+                    onBack = {},
+                    onCall = {},
+                    onAddContact = { added = it },
+                    onDraft = {},
+                    onSend = {},
+                    onRetry = {},
+                    onLoadEarlier = {},
+                    onSelectSub = {},
+                    onCopyCode = {},
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Conversation options").performClick()
+        compose.onNodeWithTag(THREAD_ACTION_ADD_CONTACT).assertIsDisplayed().performClick()
+
+        assertEquals("3000 1234", added)
+    }
+
+    @Test
     fun contactConversationHidesAddToContacts() {
         compose.setContent {
             QuillTheme {
@@ -347,6 +375,68 @@ class ActionsTest {
     }
 
     @Test
+    fun deleteDialogPluralizesWithTheCount() {
+        var confirmed = false
+        compose.setContent {
+            QuillTheme {
+                DeleteDialog(
+                    count = 3,
+                    onConfirm = { confirmed = true },
+                    onDismiss = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Delete 3 conversations?").assertIsDisplayed()
+        compose.onNodeWithText(
+            "This removes every message in these conversations from this phone. " +
+                "Blocked senders stay blocked.",
+        ).assertIsDisplayed()
+        compose.onNodeWithTag(DELETE_CONFIRM_TAG).performClick()
+
+        assertTrue(confirmed)
+    }
+
+    @Test
+    fun selectedRowsHideInlineActions() {
+        val unknown = thread(7, null, "+989123456789", kind = ThreadKind.UNKNOWN)
+        val blocked = thread(
+            8,
+            null,
+            "+989120001111",
+            kind = ThreadKind.UNKNOWN,
+            blocked = true,
+        )
+        compose.setContent {
+            QuillTheme {
+                androidx.compose.foundation.layout.Column {
+                    ThreadRow(
+                        thread = unknown,
+                        now = now,
+                        onClick = {},
+                        onBlock = {},
+                        onDelete = {},
+                        selecting = true,
+                        selected = true,
+                    )
+                    ThreadRow(
+                        thread = blocked,
+                        now = now,
+                        onClick = {},
+                        onUnblock = {},
+                        selecting = true,
+                        selected = false,
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithTag(blockThreadTag(7)).assertDoesNotExist()
+        compose.onNodeWithTag(deleteThreadTag(7)).assertDoesNotExist()
+        compose.onNodeWithTag(unblockThreadTag(8)).assertDoesNotExist()
+    }
+
+    @Test
     fun messagesDeleteAsksBeforeCallingBack() {
         var deleted = 0L
         compose.setContent {
@@ -367,7 +457,6 @@ class ActionsTest {
                     onSearch = {},
                     onQuery = {},
                     onCloseSearch = {},
-                    onMore = {},
                     onEvent = {},
                     onDelete = { deleted = it.threadId },
                     now = now,

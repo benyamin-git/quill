@@ -8,6 +8,9 @@
 > **Superseded in part on 2026-12-13.** The messenger scope, default-SMS role,
 > sending, unknown-sender handling, schema v2/v3 and the GPL-3.0-only licence
 > are defined by [2026-12-13-quill-messenger-design.md](2026-12-13-quill-messenger-design.md).
+> **The home message feed is superseded on 2026-12-14** by
+> [2026-12-14-quill-ui-fixes-design.md](2026-12-14-quill-ui-fixes-design.md):
+> a fixed three-card cap with a real bottom fade, no chevrons, and no page scroll.
 > This file remains as the 0.1.x design history.
 
 ## Objective / why
@@ -46,7 +49,8 @@ must not interfere with it. Everything is local: parsing, storage, notifications
    appear and are not stored.
 7. The message list shows three cards initially. Each tap on the chevron adds
    five; any state past three cards shows "Show less", which collapses back to
-   three.
+   three. **Superseded 2026-12-14:** the feed is a fixed three-card cap with a
+   bottom fade, no chevrons, and no page scroll.
 8. Android settings show two Quill channels, "Codes" and "Balance"; disabling
    one stops only that notification type.
 9. Revoking SMS, contacts, or notification access makes the guide replace the
@@ -124,7 +128,7 @@ must not interfere with it. Everything is local: parsing, storage, notifications
 | 27 | Latest code kept until replaced, with its age, no auto-hide | The mockup behaviour, confirmed | decided | user |
 | 28 | Clear history in settings, behind a confirmation | Destructive action must confirm | decided | user |
 | 29 | AMOLED black, blue `#7daeec`, English only, JetBrains Mono; Vazirmatn for Persian data | Approved design; Persian merchants stay readable | decided | user |
-| 30 | Balance → messages (3, +5 per tap, fade + chevron, collapse any time) → code card | Code near the thumb; no initial scroll | decided | user |
+| 30 | Balance → messages (3, +5 per tap, fade + chevron, collapse any time) → code card — **superseded 2026-12-14 by the fixed 286 dp three-card cap with a real bottom fade and no chevrons (see [2026-12-14-quill-ui-fixes-design.md](2026-12-14-quill-ui-fixes-design.md))** | Code near the thumb; no initial scroll | decided | user |
 | 31 | Code card: bank, code, age, merchant + amount, copy tile; tap copies with haptic | One-tap code is the core loop | decided | user |
 | 32 | History: 81% sheet, day groups with totals, delta and after-balance | Matches the approved sheet | decided | user |
 | 33 | Messages: name + relative date, 3-line clamp, newest first, no grouping | Dense but calm list | decided | user |

@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.benyamin.quill.BuildConfig
 import com.benyamin.quill.R
-import com.benyamin.quill.data.messaging.ThreadFilter
 import com.benyamin.quill.data.model.Sender
 import com.benyamin.quill.permissions.PermissionStatus
 import com.benyamin.quill.ui.components.ButtonShape
@@ -65,8 +64,6 @@ fun SettingsScreen(
     balanceNotifications: Boolean,
     messageNotifications: Boolean,
     notifyUnknown: Boolean,
-    unknownCount: Int,
-    blockedCount: Int,
     onAddSender: suspend (label: String, address: String) -> Boolean,
     onRemoveSender: (Long) -> Unit,
     onToggleCodes: (Boolean) -> Unit,
@@ -74,8 +71,6 @@ fun SettingsScreen(
     onToggleMessages: (Boolean) -> Unit,
     onToggleUnknown: (Boolean) -> Unit,
     onOpenGuide: () -> Unit,
-    onOpenFilter: (ThreadFilter) -> Unit,
-    onDefaultSms: () -> Unit,
 ) {
     var showAddSender by rememberSaveable { mutableStateOf(false) }
 
@@ -94,48 +89,6 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp),
         ) {
             Spacer(Modifier.height(4.dp))
-            Text("MESSAGING", Modifier.padding(top = 20.dp, bottom = 8.dp), style = LabelStyle)
-            SettingsGroup {
-                ActionRow(
-                    title = "Default SMS app",
-                    subtitle = if (status.defaultSms) {
-                        "Quill is the default"
-                    } else {
-                        "Tap to set Quill as default"
-                    },
-                    value = if (status.defaultSms) "Active" else null,
-                    onClick = onDefaultSms,
-                )
-                HorizontalDivider(color = QuillColors.LineSoft)
-                SwitchRow(
-                    title = "Message notifications",
-                    subtitle = "One card per conversation",
-                    description = "Message notifications",
-                    checked = messageNotifications,
-                    onCheckedChange = onToggleMessages,
-                )
-                HorizontalDivider(color = QuillColors.LineSoft)
-                SwitchRow(
-                    title = "Notify unknown senders",
-                    subtitle = "Numeric senders you have not saved",
-                    description = "Unknown sender notifications",
-                    checked = notifyUnknown,
-                    onCheckedChange = onToggleUnknown,
-                )
-                HorizontalDivider(color = QuillColors.LineSoft)
-                ActionRow(
-                    title = "Unknown senders",
-                    subtitle = "$unknownCount conversations",
-                    onClick = { onOpenFilter(ThreadFilter.UNKNOWN) },
-                )
-                HorizontalDivider(color = QuillColors.LineSoft)
-                ActionRow(
-                    title = "Blocked senders",
-                    subtitle = "$blockedCount conversations",
-                    onClick = { onOpenFilter(ThreadFilter.BLOCKED) },
-                )
-            }
-
             Text("BANK SENDERS", Modifier.padding(top = 20.dp, bottom = 8.dp), style = LabelStyle)
             SettingsGroup {
                 if (senders.isEmpty()) {
@@ -175,6 +128,22 @@ fun SettingsScreen(
                     checked = balanceNotifications,
                     onCheckedChange = onToggleBalance,
                 )
+                HorizontalDivider(color = QuillColors.LineSoft)
+                SwitchRow(
+                    title = "Message notifications",
+                    subtitle = "One card per conversation",
+                    description = "Message notifications",
+                    checked = messageNotifications,
+                    onCheckedChange = onToggleMessages,
+                )
+                HorizontalDivider(color = QuillColors.LineSoft)
+                SwitchRow(
+                    title = "Notify unknown senders",
+                    subtitle = "Numeric senders you have not saved",
+                    description = "Unknown sender notifications",
+                    checked = notifyUnknown,
+                    onCheckedChange = onToggleUnknown,
+                )
             }
 
             Text("APP", Modifier.padding(top = 20.dp, bottom = 8.dp), style = LabelStyle)
@@ -190,8 +159,8 @@ fun SettingsScreen(
                 )
             }
             Spacer(Modifier.height(16.dp))
+            SettingsFooter()
         }
-        SettingsFooter()
     }
 
     if (showAddSender) {
@@ -448,7 +417,7 @@ private fun SettingsFooter() {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
+            .padding(top = 24.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(

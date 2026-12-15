@@ -204,7 +204,7 @@ fun ConversationScreen(
         ThreadActionsSheet(
             title = state.title.ifBlank { state.address },
             blocked = state.blocked,
-            addToContacts = !state.isContact && PhoneNumbers.last10(state.address) != null,
+            addToContacts = !state.isContact && PhoneNumbers.lookupKey(state.address) != null,
             onCall = {
                 threadSheet = false
                 onCall(state.address)

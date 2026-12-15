@@ -5,13 +5,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.benyamin.quill.data.messaging.ThreadFilter
 import com.benyamin.quill.data.messaging.ThreadKind
@@ -19,6 +22,7 @@ import com.benyamin.quill.data.messaging.ThreadSummary
 import com.benyamin.quill.ui.components.MESSAGES_UNREAD_DOT
 import com.benyamin.quill.ui.components.QuillBottomBar
 import com.benyamin.quill.ui.components.QuillTab
+import com.benyamin.quill.ui.messages.components.DELETE_CONFIRM_TAG
 import com.benyamin.quill.ui.messages.components.chipTag
 import com.benyamin.quill.ui.messages.components.threadTag
 import com.benyamin.quill.ui.messages.components.unreadDotTag
@@ -143,6 +147,8 @@ class MessagesScreenTest {
         query: String = "",
         searching: Boolean = false,
         threads: List<ThreadSummary> = visible(filter, query),
+        selecting: Boolean = false,
+        selected: Set<Long> = emptySet(),
     ) = MessagesUiState(
         filter = filter,
         query = query,
@@ -150,12 +156,23 @@ class MessagesScreenTest {
         counts = counts,
         searching = searching,
         loading = false,
+        selecting = selecting,
+        selected = selected,
     )
 
     private fun content(
         initial: MessagesUiState = state(),
         readOnly: Boolean = false,
         onEvent: (MessagesEvent) -> Unit = {},
+        onMarkAllRead: () -> Unit = {},
+        onEnterSelection: (Long?) -> Unit = {},
+        onToggleSelection: (Long) -> Unit = {},
+        onSelectAll: () -> Unit = {},
+        onExitSelection: () -> Unit = {},
+        onMarkSelectedRead: () -> Unit = {},
+        onMarkSelectedUnread: () -> Unit = {},
+        onBlockSelected: () -> Unit = {},
+        onDeleteSelected: () -> Unit = {},
     ) {
         compose.setContent {
             var ui by remember { mutableStateOf(initial) }
@@ -183,7 +200,42 @@ class MessagesScreenTest {
                             threads = visible(ui.filter, ""),
                         )
                     },
-                    onMore = {},
+                    onMarkAllRead = onMarkAllRead,
+                    onEnterSelection = { id ->
+                        ui = ui.copy(
+                            selecting = true,
+                            selected = if (id == null) emptySet() else setOf(id),
+                        )
+                        onEnterSelection(id)
+                    },
+                    onToggleSelection = { id ->
+                        ui = ui.copy(
+                            selected = if (id in ui.selected) {
+                                ui.selected - id
+                            } else {
+                                ui.selected + id
+                            },
+                        )
+                        onToggleSelection(id)
+                    },
+                    onSelectAll = {
+                        val visibleIds = ui.threads.map { it.threadId }.toSet()
+                        val allSelected = visibleIds.isNotEmpty() &&
+                            ui.selected.containsAll(visibleIds)
+                        ui = ui.copy(selected = if (allSelected) emptySet() else visibleIds)
+                        onSelectAll()
+                    },
+                    onExitSelection = {
+                        ui = ui.copy(selecting = false, selected = emptySet())
+                        onExitSelection()
+                    },
+                    onMarkSelectedRead = onMarkSelectedRead,
+                    onMarkSelectedUnread = onMarkSelectedUnread,
+                    onBlockSelected = onBlockSelected,
+                    onDeleteSelected = {
+                        ui = ui.copy(selecting = false, selected = emptySet())
+                        onDeleteSelected()
+                    },
                     onEvent = { event ->
                         if (event == MessagesEvent.ClearSearch) {
                             ui = ui.copy(
@@ -328,5 +380,145 @@ class MessagesScreenTest {
         }
         compose.onNodeWithTag(MESSAGES_UNREAD_DOT, useUnmergedTree = true)
             .assertDoesNotExist()
+    }
+
+    @Test
+    fun moreMenuOffersMarkAllReadAndSelectConversations() {
+        var marked = 0
+        var entered: Long? = 99L
+        content(
+            onMarkAllRead = { marked++ },
+            onEnterSelection = { entered = it },
+        )
+
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Mark all as read").assertIsDisplayed()
+        compose.onNodeWithText("Select conversations").assertIsDisplayed()
+        compose.onNodeWithText("Mark all as read").performClick()
+        assertEquals(1, marked)
+
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Select conversations").performClick()
+        assertEquals(null, entered)
+        compose.onNodeWithText("0 selected").assertIsDisplayed()
+        compose.onNodeWithText("Messages").assertDoesNotExist()
+    }
+
+    @Test
+    fun longPressEntersSelectionWithThatRow() {
+        var entered: Long? = null
+        content(onEnterSelection = { entered = it })
+
+        compose.onNodeWithTag(threadTag(2)).performTouchInput { longClick() }
+
+        assertEquals(2L, entered)
+        compose.onNodeWithText("1 selected").assertIsDisplayed()
+        compose.onNodeWithTag(chipTag(ThreadFilter.ALL)).assertDoesNotExist()
+        compose.onNodeWithContentDescription("New message").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Close selection").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Select all").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Mark read").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Mark unread").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Delete").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Block").assertDoesNotExist()
+    }
+
+    @Test
+    fun emptySelectionDisablesActionsAndSelectAllToggles() {
+        content(initial = state(selecting = true))
+
+        compose.onNodeWithText("0 selected").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Close selection").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Mark read").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Mark unread").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Delete").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Block").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Select all").performClick()
+
+        compose.onNodeWithText("6 selected").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Deselect all").assertIsDisplayed().performClick()
+
+        compose.onNodeWithText("0 selected").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Select all").assertIsDisplayed()
+    }
+
+    @Test
+    fun blockShowsWhenEverySelectedThreadIsUnknownAndUnblocked() {
+        content(
+            initial = state(
+                filter = ThreadFilter.UNKNOWN,
+                selecting = true,
+                selected = setOf(6),
+            ),
+        )
+
+        compose.onNodeWithContentDescription("Block").assertIsDisplayed()
+    }
+
+    @Test
+    fun blockHidesForMixedKnownAndUnknownSelection() {
+        content(initial = state(selecting = true, selected = setOf(1, 6)))
+
+        compose.onNodeWithContentDescription("Block").assertDoesNotExist()
+    }
+
+    @Test
+    fun selectionRowClicksToggleInsteadOfOpening() {
+        val events = mutableListOf<MessagesEvent>()
+        val toggles = mutableListOf<Long>()
+        content(
+            initial = state(selecting = true, selected = setOf(1)),
+            onEvent = { events += it },
+            onToggleSelection = { toggles += it },
+        )
+
+        compose.onNodeWithTag(threadTag(2)).performClick()
+        compose.onNodeWithText("2 selected").assertIsDisplayed()
+        compose.onNodeWithTag(threadTag(1)).performClick()
+        compose.onNodeWithText("1 selected").assertIsDisplayed()
+
+        assertEquals(listOf(2L, 1L), toggles)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun closingSelectionRestoresTheSearchQuery() {
+        var exited = 0
+        val results = visible(ThreadFilter.ALL, "snapp")
+        content(
+            initial = state(
+                query = "snapp",
+                searching = true,
+                threads = results,
+                selecting = true,
+                selected = setOf(4),
+            ),
+            onExitSelection = { exited++ },
+        )
+
+        compose.onNodeWithContentDescription("Close selection").performClick()
+
+        assertEquals(1, exited)
+        compose.onNodeWithTag(SEARCH_FIELD_TAG).assertExists().assertTextContains("snapp")
+        compose.onNodeWithTag(threadTag(4)).assertExists()
+    }
+
+    @Test
+    fun multiDeleteDialogUsesTheSelectedCountAndConfirms() {
+        var deleted = 0
+        content(
+            initial = state(selecting = true, selected = setOf(1, 2)),
+            onDeleteSelected = { deleted++ },
+        )
+
+        compose.onNodeWithContentDescription("Delete").performClick()
+        compose.onNodeWithText("Delete 2 conversations?").assertIsDisplayed()
+        compose.onNodeWithText(
+            "This removes every message in these conversations from this phone. " +
+                "Blocked senders stay blocked.",
+        ).assertIsDisplayed()
+        compose.onNodeWithTag(DELETE_CONFIRM_TAG).performClick()
+
+        assertEquals(1, deleted)
     }
 }

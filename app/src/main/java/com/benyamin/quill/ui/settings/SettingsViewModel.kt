@@ -5,8 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.benyamin.quill.data.QuillRepository
-import com.benyamin.quill.data.messaging.MessagingStore
-import com.benyamin.quill.data.messaging.ThreadFilter
 import com.benyamin.quill.data.model.Sender
 import com.benyamin.quill.data.prefs.SettingsStore
 import com.benyamin.quill.permissions.PermissionMonitor
@@ -32,15 +30,12 @@ data class SettingsUiState(
     val balanceNotifications: Boolean = true,
     val messageNotifications: Boolean = true,
     val notifyUnknown: Boolean = false,
-    val unknownCount: Int = 0,
-    val blockedCount: Int = 0,
 )
 
 class SettingsViewModel(
     private val repository: QuillRepository,
     private val settings: SettingsStore,
     private val permissions: PermissionMonitor,
-    private val messaging: MessagingStore,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         SettingsUiState(status = permissions.status()),
@@ -108,25 +103,16 @@ class SettingsViewModel(
 
     private suspend fun load() = withContext(Dispatchers.IO) {
         val senders = repository.senders()
-        val unknownCount = messaging.threads(ThreadFilter.UNKNOWN, null).size
-        val blockedCount = repository.blockedCount()
-        _state.update {
-            it.copy(
-                senders = senders,
-                unknownCount = unknownCount,
-                blockedCount = blockedCount,
-            )
-        }
+        _state.update { it.copy(senders = senders) }
     }
 
     class Factory(
         private val repository: QuillRepository,
         private val settings: SettingsStore,
         private val permissions: PermissionMonitor,
-        private val messaging: MessagingStore,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            SettingsViewModel(repository, settings, permissions, messaging) as T
+            SettingsViewModel(repository, settings, permissions) as T
     }
 }

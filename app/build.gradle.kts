@@ -6,10 +6,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// The release version comes from -PquillVersion (default 0.3.1). A leading
+// The release version comes from -PquillVersion (default 0.4.0). A leading
 // "v" is accepted so a tag can be passed directly.
 val quillVersionName = providers.gradleProperty("quillVersion")
-    .getOrElse("0.3.1")
+    .getOrElse("0.4.0")
     .removePrefix("v")
 val quillVersionParts = quillVersionName.split(".")
 require(quillVersionParts.size == 3) {

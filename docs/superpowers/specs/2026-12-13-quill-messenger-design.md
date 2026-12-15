@@ -110,7 +110,7 @@ UI rather than copied wholesale.
 | D11 | Outgoing messages are written as OUTBOX before sending, then SENT or FAILED; failed rows stay visible with retry. | Matches the approved send states and survives process death. | decided | user |
 | D12 | Blocking is an app-local list; messages stay on the phone, are hidden from All/Contacts/Unknown, never notify, and block outgoing SMS, reply-via-message and the call action. Unblock restores. | Reversible, non-destructive, and consistent in both directions. | decided | user |
 | D13 | Short codes are Unknown and carry inline Block/Delete. | They are the most common spam source and have no contact match. | decided | user |
-| D14 | Read state uses the provider `read` column; opening a thread marks it read. | Matches every other SMS app and survives reinstall. | decided | user |
+| D14 | Read state uses the provider `read` column; opening a thread marks it read. **Amended 2026-12-14: opening a thread is no longer the only read control — selection Mark read/unread, Select all, and Mark all as read also update it (see [2026-12-14-quill-ui-fixes-design.md](2026-12-14-quill-ui-fixes-design.md)).** | Matches every other SMS app and survives reinstall. | decided | user |
 | D15 | Composer drafts live in memory only. | No hidden draft state; smallest behaviour. | decided | user |
 | D16 | Home shows saved-contact messages only, backed by the provider, with its existing appearance. | Keeps the dashboard focused; unknown senders live in Messages. | decided | user |
 | D17 | Message notifications: master switch, inline reply, tap opens the conversation; unknown senders have a sub-switch that defaults off. | Standard messenger behaviour without turning unknown spam into noise. | decided | user |
@@ -137,7 +137,7 @@ UI rather than copied wholesale.
 | D38 | Search runs from one character with a 250 ms debounce, escaping LIKE wildcards. | Names and numbers are short; avoids a scan per keystroke. | assumed | recommendation |
 | D39 | The Home feed asks the provider for the newest 100 saved-contact messages. | Matches the existing feed cap while keeping the query bounded. | assumed | recommendation |
 | D40 | Retry reuses the failed provider row instead of inserting a new one. | No duplicate rows, same thread position. | assumed | recommendation |
-| D41 | Settings footer reads "Quill 0.3.0 · GPL-3.0 · No internet permission". | Surfaces version and licence without an About screen. | assumed | recommendation |
+| D41 | Settings footer reads "Quill <version> · GPL-3.0 · No internet permission" in the scrolling content. **Amended 2026-12-14: the footer scrolls with the page instead of staying pinned; the version follows the release manifest (0.4.0).** | Surfaces version and licence without an About screen. | assumed | recommendation |
 | D42 | `RESPOND_VIA_MESSAGE` sends through the same pipeline and silently no-ops for blocked senders or a missing role. | Required role component; honours D12. | assumed | recommendation |
 | D43 | The MMS unsupported notice is shown once ever, tracked by a DataStore flag. | The role is still usable; no repeated spam. | decided | user |
 | D44 | The Settings Clear history row is removed. Conversations are deleted per thread; balance history persists until the app's data is cleared. | A bulk clear no longer matches a provider-owned inbox and invites accidental data loss. | decided | user |
@@ -325,10 +325,10 @@ bottom bar (56 dp tabs, gesture bar) and these destinations:
 | Destination | Contents |
 | --- | --- |
 | Home | Unchanged dashboard; feed now provider-backed for saved contacts; universal code card |
-| Messages | Top bar with expandable search, filter chips with counts, 64 dp thread rows, unread dot/badge, empty and no-match states, FAB |
+| Messages | Top bar with search and More menu (Mark all as read, Select conversations), filter chips with counts, 64 dp thread rows, unread dot/badge, empty and no-match states, FAB; long-press or Select conversations enters selection with bulk mark read/unread, block, delete (amended 2026-12-14) |
 | Conversation | Back, avatar, name and "SMS", call and overflow; day-grouped bubbles; paging; failed retry; composer with hint, SIM chip, counter and send |
 | New message | Back, To field, contact suggestions; typed number starts a thread |
-| Settings | Existing bank, notification and add-sender sections plus Messaging: default app row, message switch, unknown switch (off), unknown count, blocked count; the Data / Clear history row is removed; GPL footer |
+| Settings | Bank sender list, Notifications (Codes, Balance, Message notifications, Notify unknown senders off by default), permission guide, and the GPL footer in the scrolling content. **Amended 2026-12-14:** there is no MESSAGING section; the default-app row, unknown/blocked counts, and Data/Clear history are gone |
 
 Sheets and dialogs follow the approved mockups: message actions (Copy text,
 Forward, Delete message), thread actions (Call, Block sender, Delete

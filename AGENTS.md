@@ -92,16 +92,16 @@ The app has no web server, port, or dashboard registration. Do not add one.
 
 ## Version scheme
 
-The release version defaults to `0.3.1` and is overridden with
+The release version defaults to `0.4.0` and is overridden with
 `-PquillVersion`:
 
 ```bash
-./gradlew :app:packageReleaseApk -PquillVersion=0.3.1
+./gradlew :app:packageReleaseApk -PquillVersion=0.4.0
 ```
 
 - Format: `MAJOR.MINOR.PATCH`; a leading `v` is stripped. Each part must be
   0–99.
-- `versionCode = MAJOR * 10000 + MINOR * 100 + PATCH`; `0.3.1` is `301`.
+- `versionCode = MAJOR * 10000 + MINOR * 100 + PATCH`; `0.4.0` is `400`.
 - `packageReleaseApk` depends on `assembleRelease` and copies the signed APK to
   `dist/Quill-v<version>.apk`. It fails if signing is not configured or the
   release APK is unsigned.
@@ -153,6 +153,10 @@ for review; publishing stays manual.
 - Messenger approved: 2026-12-13 — three bottom tabs (Home, Messages,
   Settings), 64 dp thread rows with hairlines, Quill chat bubbles
   (`surface-3` in, `primary` out), filter chips, and inline actions
+- UI fixes approved: 2026-12-14 — home capped at three cards with a gradient
+  fade and 2% grain, compact guide, Settings cleanup with footer in scroll,
+  short-code contacts, message selection and mark read/unread; mockup decisions
+  in `docs/mockups/decisions.md`
 - Glass: on — balance and pinned code panels only; the home backdrop is a
   quiet field (near-black OLED, one cool pool, vignette); no messenger surface
   is glass, and message cards are tint-only; recipe `glass`
@@ -186,7 +190,11 @@ The guide has five statuses in this order: default SMS app, SMS permissions,
 notifications, contacts, battery. The SMS row requests `RECEIVE_SMS`,
 `READ_SMS`, `SEND_SMS`, and `READ_PHONE_STATE`; readiness counts the first
 three only, so the SIM chip hides when subscriptions are unavailable rather
-than blocking the guide. `Continue anyway` keeps its session bypass.
+than blocking the guide. `Continue anyway` keeps its session bypass. The guide
+uses compact copy (“Five things to set up.” and “Reads messages here. Nothing
+is uploaded.”), 8 dp card gaps, and 10 dp card padding so all five rows and the
+buttons fit on a 411×891 screen at default type without scrolling; the
+`verticalScroll` fallback remains for large font scales.
 
 ## Architecture and data flow
 
@@ -229,6 +237,8 @@ both broadcasts; `raw_hash` dedupe remains a second line of defence.
   numeric with no contact; Blocked is the local blocklist. Counts come from
   separate All and Blocked passes.
 - `markRead` updates both `content://sms` and the thread row.
+- `markUnread` marks the newest inbound row in the thread unread, then the
+  thread row; if there is no inbound row it writes nothing.
 - Delete removes provider rows directly. Deleting a conversation asks for
   confirmation; deleting one message does not.
 - `contactMessages(limit)` drives Home: contact threads only, inbound SMS only,
@@ -273,8 +283,12 @@ also present, it runs the same pass for contact names and records
   bank label.
 - Duplicates are suppressed by the `raw_hash` unique index (sender + body +
   timestamp).
-- Contact names match on the last 10 digits, which handles `+98` and `0`
-  prefixes.
+- Contact names match through `PhoneNumbers.lookupKey`: the last 10 digits
+  (handling `+98` and `0` prefixes), else the digits-only form for short codes
+  such as `3000 1234`; null when the address has no digits.
+  `ContactDirectory.nameFor` and the contact cache use it, as does the Add to
+  contacts gate in `ConversationScreen`. The blocklist keeps
+  `PhoneNumbers.normalize`.
 - T is a display transform: `floor(rial / 10_000)`, with thousands separators
   and a capital `T`.
 
@@ -376,34 +390,43 @@ Bump the SMS key or clear app data when a re-run is intended.
 
 - `QuillApp` owns one `QuillBottomBar` with Home, Messages, and Settings.
   Conversation, New message, and the guide hide it.
-- Home is unchanged: brand row, balance card, message section, pinned code
-  card. The code card stays pinned at the bottom, outside the scrolling list,
-  12 dp clear of the bottom bar. It shows the newest code by `occurred_at`,
-  from any sender; its single-line source line is the bank label, else the
-  contact name, else the sender ID or number, and ellipsizes before the
-  `Tap to copy` hint.
-- Messages: searchable top bar, filter chips with counts, 64 dp rows, unread
-  dot and tab dot, empty/no-match states, and a compose FAB. Unknown rows carry
-  inline Block and Delete. The thread sheet carries Call, Add to contacts for
-  an unknown numeric sender, Block sender, and Delete conversation. Add to
-  contacts opens the system contact editor with the number prefilled; Quill
-  never requests `WRITE_CONTACTS`. Settings count rows navigate to
-  `messages?filter=UNKNOWN|BLOCKED`.
+- Home has a brand row, a balance card, a fixed message section, and a pinned
+  code card, with no page scroll and no chevrons. The message section is capped
+  at 286 dp (three compact two-line cards); when the feed overflows the cap,
+  only the bottom 32 dp fades through a true vertical alpha gradient. One bank
+  keeps a full-width balance card; two or more banks become an 84%-width
+  snapping `LazyRow` with the next card peeking. `QuietField` carries a static
+  monochrome 2% grain. The code card stays pinned at the bottom, 12 dp clear of
+  the bottom bar. It shows the newest code by `occurred_at`, from any sender;
+  its single-line source line is the bank label, else the contact name, else
+  the sender ID or number, and ellipsizes before the `Tap to copy` hint.
+- Messages: normal top bar with search and a More `DropdownMenu` (Mark all as
+  read, Select conversations), filter chips with counts, 64 dp rows, unread dot
+  and tab dot, empty/no-match states, and a compose FAB. Long-press or Select
+  conversations enters selection: the contextual bar shows X, “N selected”,
+  Select all/Deselect all, Mark read, Mark unread, Delete, and Block only when
+  every selected sender is unknown and unblocked. Selection hides the filter
+  chips, helper, FAB, search bar, and inline row actions; selected rows fill
+  primary with an on-primary check. Bulk actions bump the repository once and
+  exit selection. Outside selection, unknown rows carry inline Block and
+  Delete. The thread sheet carries Call, Add to contacts for an unknown
+  numeric sender, Block sender, and Delete conversation. Add to contacts opens
+  the system contact editor with the number prefilled; Quill never requests
+  `WRITE_CONTACTS`.
 - The Messages destination takes an optional `filter` nav argument; the bottom
   bar matches tabs with `route.substringBefore('?')`.
 - Conversation: day-grouped bubbles, sending/sent/failed states, retry, OTP
   bubble with Copy code, 200-message paging, SIM chip when multiple
   subscriptions exist, and a disabled composer with a role hint when read-only.
-- Home shows three message cards initially; each chevron adds five, up to 100.
-  Any state past three shows **Show less**.
 - The balance history is an 81%-height modal sheet with an independent
   `LazyColumn`, day groups, and day totals.
-- Settings: Messaging section (default-app row, message switch, unknown switch
-  off by default, unknown and blocked counts), Notifications (codes, balance),
-  Bank senders with a dashed add row, the permission guide, and the footer
-  `Quill <version> · GPL-3.0 · No internet permission`. There is no back arrow;
-  Settings is a tab. The add-sender dialog rejects a duplicate address
-  case-insensitively before insert.
+- Settings: Bank senders with a dashed add row, Notifications (Codes, Balance,
+  Message notifications, Notify unknown senders off by default), the permission
+  guide, and the footer `Quill <version> · GPL-3.0 · No internet permission` in
+  the scrolling content rather than pinned. There is no MESSAGING section:
+  the default-app row, unknown/blocked counts, and Data/Clear history are gone.
+  There is no back arrow; Settings is a tab. The add-sender dialog rejects a
+  duplicate address case-insensitively before insert.
 - The guide is the start destination when any of the five statuses is missing.
   Revoking permissions while on main replaces it with the guide unless
   bypassed. The guide opened from Settings has a back arrow.
@@ -417,6 +440,9 @@ Bump the SMS key or clear app data when a re-run is intended.
   the only blurred surface (balance and pinned code). Message cards, the count
   chip, avatars, and tiles are tint-only; never nest glass in glass or blur a
   scrolling list.
+- The guide still scrolls only as a large-type fallback; keep the compact copy
+  and spacing so the five rows and Continue anyway fit at default type on a
+  411×891 phone.
 
 ## Gotchas
 
@@ -440,8 +466,18 @@ Bump the SMS key or clear app data when a re-run is intended.
   change.
 - Use a mutable `PendingIntent` only for the Direct Reply RemoteInput. The
   clipboard and open intents must stay immutable.
-- Settings counts refresh on resume and on repository revision; do not compute
-  them once in `init`.
+- The Home message cap fade is a real 32 dp vertical alpha gradient applied
+  only when content overflows the 286 dp cap; never replace it with a hard
+  clip, and keep the home free of page scrolling and chevrons.
+- Contact lookup uses `PhoneNumbers.lookupKey` (last 10 digits, else digits
+  only for short codes). Do not swap in `PhoneNumbers.normalize`, which stays
+  the blocklist key.
+- Selection exits on any completed bulk action, Back, and when the Messages
+  destination leaves composition (tab switch or navigation). Closing selection
+  during search restores the search bar with the query intact.
+- `Settings` no longer computes unknown/blocked counts; the sender list
+  refreshes on resume and on repository revision, so do not load it once in
+  `init`.
 - Material3's default content colour is black. Custom headings and card titles
   must set `color = QuillColors.Text` explicitly, or they render black on
   black.

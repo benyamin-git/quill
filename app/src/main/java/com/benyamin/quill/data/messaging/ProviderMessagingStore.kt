@@ -140,6 +140,49 @@ class ProviderMessagingStore(
         Unit
     }
 
+    override suspend fun markUnread(threadId: Long) = withContext(Dispatchers.IO) {
+        try {
+            val args = Bundle().apply {
+                putString(
+                    ContentResolver.QUERY_ARG_SQL_SELECTION,
+                    "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.TYPE} = ?",
+                )
+                putStringArray(
+                    ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS,
+                    arrayOf(
+                        threadId.toString(),
+                        Telephony.Sms.MESSAGE_TYPE_INBOX.toString(),
+                    ),
+                )
+                putString(
+                    ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
+                    "${Telephony.Sms.DATE} DESC, ${Telephony.Sms._ID} DESC",
+                )
+                putInt(ContentResolver.QUERY_ARG_LIMIT, 1)
+            }
+            val newestId = resolver.query(
+                Telephony.Sms.CONTENT_URI,
+                arrayOf(Telephony.Sms._ID),
+                args,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getLong(0) else null
+            } ?: return@withContext
+            // The provider's SMS read trigger flips the thread row to unread.
+            // Updating Telephony.Threads.CONTENT_URI would target the
+            // conversation-messages URI and clear READ on every row in the thread.
+            resolver.update(
+                ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, newestId),
+                ContentValues().apply { put(Telephony.Sms.READ, 0) },
+                null,
+                null,
+            )
+        } catch (_: SecurityException) {
+            Unit
+        }
+        Unit
+    }
+
     override suspend fun unreadCount(): Int = withContext(Dispatchers.IO) {
         try {
             resolver.query(

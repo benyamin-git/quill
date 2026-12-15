@@ -1,0 +1,1742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quill — home cap and multi-select mockup</title>
+<style>
+  @font-face {
+    font-family: "Vazirmatn";
+    src: url("assets/Vazirmatn-wght.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: block;
+  }
+
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("assets/JetBrainsMono-Variable.ttf") format("truetype");
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: block;
+  }
+
+  :root {
+    --bg: #000000;
+    --surface-1: #0a0a0b;
+    --surface-2: #101012;
+    --surface-3: #17171a;
+    --surface-4: #1f1f23;
+    --line: #232328;
+    --line-soft: #16161a;
+    --line-strong: #33333a;
+    --text: #e8e6ea;
+    --text-2: #a8a3ad;
+    --text-body: #c8c4cc;
+    --outline: #6f6a74;
+    --primary: #7daeec;
+    --on-primary: #00284a;
+    --primary-surface: #0a1019;
+    --primary-line: #24384f;
+    --loss: #ffb4ab;
+    --profit: #6dd58c;
+    --gesture: #3a3a42;
+    --r-card: 12px;
+    --r-btn: 8px;
+    --r-chip: 6px;
+    --r-sheet: 16px;
+    --pad: 16px;
+    --nav-h: 56px;
+    --msg-cap: 286px;
+
+    --glass-panel: rgba(6, 6, 6, .14);
+    --glass-panel-sub: rgba(0, 0, 0, .10);
+    --glass-tile: rgba(23, 23, 26, .55);
+    --glass-sheen: rgba(255, 255, 255, .03);
+    --glass-edge: rgba(255, 255, 255, .07);
+    --glass-lift: 0 14px 36px rgba(0, 0, 0, .22);
+    --glass-blur: 9px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: #050505;
+    color: var(--text);
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    padding: 32px;
+  }
+
+  .fa {
+    font-family: "Vazirmatn", sans-serif;
+    font-size: 1.08em;
+    font-weight: 500;
+    line-height: 1.65;
+  }
+
+  .screen {
+    position: relative;
+    width: 411px;
+    height: 891px;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid #26262b;
+    border-radius: 20px;
+    isolation: isolate;
+  }
+
+  .screen > * { position: relative; z-index: 1; }
+
+  .ic { display: block; }
+
+  /* ---------- quiet field + 2% static grain ---------- */
+
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(85% 62% at 50% 46%,
+        rgba(125, 174, 236, .14) 0%,
+        rgba(125, 174, 236, .05) 52%,
+        rgba(125, 174, 236, 0) 78%),
+      var(--bg);
+  }
+
+  .backdrop::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: .02;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(130% 95% at 50% 46%,
+      transparent 55%, rgba(0, 0, 0, .45) 100%);
+  }
+
+  /* ---------- system chrome ---------- */
+
+  .statusbar {
+    height: 28px;
+    flex: 0 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--pad);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .status-icons svg { display: block; opacity: .82; }
+
+  .gesture-bar {
+    flex: 0 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+  }
+  .gesture-bar span {
+    width: 108px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--gesture);
+  }
+
+  /* ---------- app chrome ---------- */
+
+  .app-head {
+    height: 48px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--pad);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--primary);
+    color: var(--on-primary);
+    display: grid;
+    place-items: center;
+  }
+  .brand-mark svg { width: 18px; height: 18px; }
+
+  .label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    color: var(--text-2);
+  }
+
+  .icon-btn {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .icon-btn.on { color: var(--primary); }
+
+  /* ---------- glass ---------- */
+
+  .glass-panel {
+    position: relative;
+    background-color: var(--glass-panel);
+    background-image: linear-gradient(160deg, var(--glass-sheen), rgba(255, 255, 255, 0) 46%);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(115%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(115%);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-lift);
+    overflow: hidden;
+  }
+
+  .glass-sub {
+    background-color: var(--glass-panel-sub);
+    background-image: linear-gradient(160deg, var(--glass-sheen), rgba(255, 255, 255, 0) 52%);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-panel { background-color: var(--surface-1); box-shadow: none; }
+    .glass-sub { background-color: var(--surface-1); }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-panel,
+    .glass-sub {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+    .glass-panel { background-color: var(--surface-1); }
+    .glass-sub { background-color: var(--surface-1); }
+  }
+
+  /* ---------- home ---------- */
+
+  .home-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 6px var(--pad) 16px;
+    overflow: hidden;
+  }
+
+  .balance-card { padding: var(--pad); }
+  .bank-strip {
+    display: flex;
+    gap: 8px;
+    flex: 0 0 auto;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin: 0 calc(-1 * var(--pad));
+    padding: 0 var(--pad);
+  }
+  .bank-strip::-webkit-scrollbar { display: none; }
+  .bank-strip .balance-card {
+    flex: 0 0 84%;
+    scroll-snap-align: start;
+  }
+
+  .balance-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .bank { font-size: 12px; color: var(--text-2); }
+
+  .balance-amount {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.02em;
+  }
+  .balance-amount .unit { font-size: 20px; font-weight: 500; color: var(--primary); }
+  .balance-amount.empty { color: var(--text-2); font-weight: 400; }
+
+  .balance-meta {
+    margin-top: 8px;
+    padding-inline-end: 48px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .history-btn {
+    position: absolute;
+    inset-block-end: 12px;
+    inset-inline-end: 12px;
+  }
+  .history-btn > span {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--glass-tile);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 24px 0 8px;
+    flex: 0 0 auto;
+  }
+
+  .count {
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-chip);
+    background: var(--glass-tile);
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  /* The cap: three compact cards. Longer content fades at the cap edge. */
+  .msg-cap {
+    max-height: var(--msg-cap);
+    flex: 0 0 auto;
+    overflow: hidden;
+  }
+  .msg-cap.clipped {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent 100%);
+  }
+
+  .msg-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .msg { display: flex; gap: 12px; padding: 12px; }
+
+  .avatar {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--glass-tile);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .avatar svg { width: 17px; height: 17px; }
+
+  .msg-body { flex: 1; min-width: 0; }
+
+  .msg-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .msg-name { font-size: 14px; font-weight: 600; }
+  .msg-time { flex: 0 0 auto; font-size: 12px; color: var(--text-2); }
+
+  .msg-text {
+    margin: 4px 0 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--text-body);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .empty-note {
+    padding: 16px 0;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .bottom-stack { flex: 0 0 auto; padding: 8px var(--pad) 0; }
+
+  .code-card {
+    width: 100%;
+    display: block;
+    padding: var(--pad);
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .code-top, .code-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .code-top .meta, .code-foot .meta { font-size: 12px; color: var(--text-2); }
+
+  .code-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 12px 0 8px;
+  }
+
+  .code {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: .06em;
+    color: var(--primary);
+  }
+  .code.empty { color: var(--text-2); font-weight: 400; }
+
+  .copy-tile {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    background: var(--glass-tile);
+    color: var(--text-2);
+  }
+  .copy-tile svg { width: 17px; height: 17px; }
+  .copy-tile.muted { color: var(--outline); }
+
+  /* Large-type home approximation: fewer cards survive the same cap. */
+  .large-type .balance-amount { font-size: 44px; }
+  .large-type .balance-amount .unit { font-size: 26px; }
+  .large-type .bank,
+  .large-type .balance-meta,
+  .large-type .count,
+  .large-type .label,
+  .large-type .code-top .meta,
+  .large-type .code-foot .meta { font-size: 17px; }
+  .large-type .section-head { margin-top: 20px; margin-bottom: 8px; }
+  .large-type .label { letter-spacing: .1em; }
+  .large-type .msg { padding: 14px; gap: 14px; }
+  .large-type .avatar { flex-basis: 44px; width: 44px; height: 44px; font-size: 16px; }
+  .large-type .msg-name { font-size: 21px; line-height: 30px; }
+  .large-type .msg-time { font-size: 17px; line-height: 24px; }
+  .large-type .msg-text { font-size: 21px; line-height: 31px; }
+  .large-type .msg-cap { max-height: 300px; }
+  .large-type .code { font-size: 48px; }
+  .large-type .tabbar { height: 64px; flex-basis: 64px; }
+  .large-type .tab-inner { height: 40px; font-size: 17px; }
+  .large-type .tab svg { width: 24px; height: 24px; }
+
+  /* ---------- tabs ---------- */
+
+  .tabbar {
+    height: var(--nav-h);
+    flex: 0 0 var(--nav-h);
+    display: flex;
+    align-items: center;
+    padding-inline: 8px;
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+
+  .tab {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .tab-inner {
+    position: relative;
+    height: 32px;
+    padding-inline: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+  }
+
+  .tab.active .tab-inner {
+    background: var(--primary);
+    color: var(--on-primary);
+    font-weight: 600;
+  }
+
+  .tab .nav-dot {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+  .tab.active .nav-dot { display: none; }
+
+  /* ---------- messages ---------- */
+
+  .topbar {
+    height: 48px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-inline: 8px;
+  }
+
+  .topbar h1 {
+    flex: 1;
+    margin: 0;
+    padding-inline-start: 8px;
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: var(--text);
+  }
+
+  .filters {
+    display: flex;
+    gap: 8px;
+    padding: 8px var(--pad) 12px;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+
+  .chip {
+    height: 36px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-chip);
+    background: transparent;
+    color: var(--text-2);
+    font: 500 12px/16px "JetBrains Mono", monospace;
+    white-space: nowrap;
+  }
+  .chip .n { color: inherit; opacity: .62; }
+  .chip.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+    font-weight: 600;
+  }
+  .chip.active .n { opacity: .74; }
+
+  .threads {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .thread {
+    width: 100%;
+    display: flex;
+    gap: 12px;
+    padding: 12px var(--pad);
+    min-height: 64px;
+    align-items: flex-start;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+    text-align: start;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .thread-main { flex: 1; min-width: 0; }
+
+  .thread-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .name {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .time {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+  }
+
+  .thread-bottom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .snippet {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .badge {
+    flex: 0 0 auto;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 600;
+  }
+
+  .dot {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--primary);
+  }
+
+  .thread.unread .name { font-weight: 700; }
+  .thread.unread .snippet { color: var(--text-body); }
+
+  .inline-actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 var(--pad) 12px 48px;
+  }
+
+  .mini {
+    height: 32px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-chip);
+    background: transparent;
+    color: var(--text-body);
+    font: 500 12px/16px "JetBrains Mono", monospace;
+  }
+  .mini.danger { color: var(--loss); }
+
+  .fab {
+    position: absolute;
+    inset-block-end: calc(var(--nav-h) + 24px + 16px);
+    inset-inline-end: 16px;
+    width: 56px;
+    height: 56px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 16px;
+    background: var(--primary);
+    color: var(--on-primary);
+    cursor: pointer;
+  }
+
+  /* ---------- selection ---------- */
+
+  .selectbar {
+    height: 48px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding-inline: 4px;
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .select-title {
+    flex: 1;
+    min-width: 0;
+    padding-inline-start: 4px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .thread.selected,
+  .thread.selected.unread {
+    background: var(--primary);
+    border-bottom-color: var(--primary);
+    color: var(--on-primary);
+  }
+  .thread.selected .avatar {
+    background: rgba(0, 40, 74, .16);
+    border-color: rgba(0, 40, 74, .42);
+    color: var(--on-primary);
+  }
+  .thread.selected .name,
+  .thread.selected .time,
+  .thread.selected .snippet { color: var(--on-primary); }
+  .thread.selected .name { font-weight: 700; }
+  .thread.selected .snippet { opacity: .88; }
+  .thread.selected .dot { background: var(--on-primary); }
+  .thread.selected .badge {
+    background: var(--on-primary);
+    color: var(--primary);
+  }
+
+  .loss-icon { color: var(--loss); }
+
+  /* ---------- popup menu ---------- */
+
+  .menu {
+    position: absolute;
+    inset-block-start: 76px;
+    inset-inline-end: 8px;
+    width: 232px;
+    z-index: 6;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface-3);
+  }
+
+  .menu-row {
+    width: 100%;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-btn);
+    background: transparent;
+    color: var(--text);
+    font: 500 14px/20px "JetBrains Mono", monospace;
+    text-align: start;
+    cursor: pointer;
+  }
+  .menu-row + .menu-row { border-top: 1px solid var(--line-soft); border-radius: 0; }
+
+  /* ---------- dialog ---------- */
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    background: rgba(0, 0, 0, .64);
+  }
+
+  .dialog {
+    position: absolute;
+    inset-block-start: 300px;
+    inset-inline: 40px;
+    z-index: 8;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sheet);
+    background: var(--surface-2);
+  }
+
+  .dialog h2 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    color: var(--text);
+  }
+
+  .dialog p {
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-2);
+  }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .text-btn {
+    height: 48px;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    font: 600 14px/20px "JetBrains Mono", monospace;
+    cursor: pointer;
+  }
+  .text-btn.cancel { color: var(--text-2); }
+  .text-btn.danger { color: var(--loss); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-ku" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M14.29 22.0Q11.80 19.55 9.93 17.86Q8.06 16.16 6.65 14.96Q5.23 13.76 4.09 12.85Q5.14 11.87 6.69 10.22Q8.24 8.56 10.07 6.45Q11.89 4.34 13.74 2.0L14.17 2.22Q12.51 5.58 11.19 8.06Q9.86 10.55 8.75 12.58Q9.61 14.01 11.07 16.26Q12.53 18.51 14.67 21.65ZM17.41 21.81Q17.18 18.28 16.98 15.69Q16.77 13.10 16.58 11.20Q16.38 9.29 16.16 7.83Q15.93 6.37 15.64 5.11Q15.36 3.84 14.97 2.50Q15.56 2.61 16.16 2.68Q16.75 2.75 17.37 2.75Q18.00 2.75 18.63 2.68Q19.26 2.61 19.90 2.50Q19.58 3.64 19.33 4.89Q19.08 6.15 18.87 7.70Q18.67 9.25 18.51 11.25Q18.35 13.26 18.22 15.85Q18.10 18.44 18.00 21.81Z"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/>
+      <path d="M3 3v5h5"/>
+      <path d="M12 7v5l3 2"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2"/>
+      <path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>
+    </symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/>
+    </symbol>
+    <symbol id="i-message" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 5.5h16v11H9l-5 4z"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/>
+      <path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>
+    </symbol>
+    <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M6 6l12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m5 12.5 4.5 4.5L19 7"/>
+    </symbol>
+    <symbol id="i-check-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m2.5 7.5 2 2 3.5-4"/><path d="m2.5 16.5 2 2 3.5-4"/><path d="M11 7h9.5M11 17h9.5"/>
+    </symbol>
+    <symbol id="i-mail-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 10.5 12 4l8.5 6.5V20h-17z"/><path d="m3.5 10.5 8.5 6 8.5-6"/>
+    </symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 7h15"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>
+    </symbol>
+    <symbol id="i-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ============ 1. HOME — THREE COMPACT CARDS, NO CHEVRON ============ -->
+<section class="screen" id="fix-home" data-screen aria-label="Quill home with three messages and no chevron">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M18 4v3" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <button class="icon-btn" aria-label="Settings"><svg width="20" height="20"><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="home-main">
+    <article class="balance-card glass-panel">
+      <div class="balance-top">
+        <span class="label">BALANCE</span>
+        <span class="bank">Bank Melli</span>
+      </div>
+      <div class="balance-amount">1,526<span class="unit">T</span></div>
+      <div class="balance-meta">Updated 19:07</div>
+      <button class="icon-btn history-btn" aria-label="Balance history">
+        <span><svg width="17" height="17"><use href="#i-history"/></svg></span>
+      </button>
+    </article>
+
+    <div class="section-head">
+      <span class="label">MESSAGES</span>
+      <span class="count">12</span>
+    </div>
+
+    <div class="msg-cap">
+      <div class="msg-list">
+        <article class="msg glass-sub">
+          <div class="avatar">S</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+            <p class="msg-text">I'm outside the office with the papers. Come down when you can.</p>
+          </div>
+        </article>
+        <article class="msg glass-sub">
+          <div class="avatar">D</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+            <p class="msg-text">Did you renew the car insurance? Call me when you're free.</p>
+          </div>
+        </article>
+        <article class="msg glass-sub">
+          <div class="avatar">M</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Mina</span><span class="msg-time">Yesterday</span></div>
+            <p class="msg-text">Send me the address of the shoe store. I'll meet you there at six.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-stack">
+    <button class="code-card glass-panel" aria-label="Copy bank code 9570313">
+      <div class="code-top">
+        <span class="label">LATEST CODE</span>
+        <span class="meta">2 min ago</span>
+      </div>
+      <div class="code-row">
+        <span class="code">9570313</span>
+        <span class="copy-tile"><svg><use href="#i-copy"/></svg></span>
+      </div>
+      <div class="code-foot">
+        <span class="meta"><bdi class="fa" dir="rtl">اسنپ</bdi> · 236 T</span>
+        <span class="meta">Tap to copy</span>
+      </div>
+    </button>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab active"><span class="tab-inner"><svg width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 2. HOME — CONTENT CLIPPED AT THE CAP ============ -->
+<section class="screen" id="fix-home-clipped" data-screen aria-label="Quill home with long messages clipped and faded at the cap">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M18 4v3" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <button class="icon-btn" aria-label="Settings"><svg width="20" height="20"><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="home-main">
+    <article class="balance-card glass-panel">
+      <div class="balance-top">
+        <span class="label">BALANCE</span>
+        <span class="bank">Bank Melli</span>
+      </div>
+      <div class="balance-amount">1,526<span class="unit">T</span></div>
+      <div class="balance-meta">Updated 19:07</div>
+      <button class="icon-btn history-btn" aria-label="Balance history">
+        <span><svg width="17" height="17"><use href="#i-history"/></svg></span>
+      </button>
+    </article>
+
+    <div class="section-head">
+      <span class="label">MESSAGES</span>
+      <span class="count">12</span>
+    </div>
+
+    <div class="msg-cap clipped">
+      <div class="msg-list">
+        <article class="msg glass-sub">
+          <div class="avatar">S</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+            <p class="msg-text">I'm outside the office with the papers. Come down when you can, the lobby is crowded and the lift is broken.</p>
+          </div>
+        </article>
+        <article class="msg glass-sub">
+          <div class="avatar">D</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+            <p class="msg-text">Did you renew the car insurance? Call me when you're free, the renewal office closes at five.</p>
+          </div>
+        </article>
+        <article class="msg glass-sub">
+          <div class="avatar">M</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Mina</span><span class="msg-time">Yesterday</span></div>
+            <p class="msg-text">Send me the address of the shoe store. I'll meet you there at six, and bring the blue bag and the receipt.</p>
+          </div>
+        </article>
+        <article class="msg glass-sub">
+          <div class="avatar">R</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Reza</span><span class="msg-time">17:40</span></div>
+            <p class="msg-text">The mechanic says the part arrives tomorrow. I'll drop the car off at nine and take the bus back.</p>
+          </div>
+        </article>
+        <article class="msg glass-sub">
+          <div class="avatar">N</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Nazanin</span><span class="msg-time">16:15</span></div>
+            <p class="msg-text">Can you send me the photos from the trip? The ones by the water came out really well.</p>
+          </div>
+        </article>
+        <article class="msg glass-sub">
+          <div class="avatar">H</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Hossein</span><span class="msg-time">15:02</span></div>
+            <p class="msg-text">I left the keys under the third flowerpot. Water the plants if you get there before me.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-stack">
+    <button class="code-card glass-panel" aria-label="Copy bank code 9570313">
+      <div class="code-top">
+        <span class="label">LATEST CODE</span>
+        <span class="meta">2 min ago</span>
+      </div>
+      <div class="code-row">
+        <span class="code">9570313</span>
+        <span class="copy-tile"><svg><use href="#i-copy"/></svg></span>
+      </div>
+      <div class="code-foot">
+        <span class="meta"><bdi class="fa" dir="rtl">اسنپ</bdi> · 236 T</span>
+        <span class="meta">Tap to copy</span>
+      </div>
+    </button>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab active"><span class="tab-inner"><svg width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 3. HOME — TWO BANKS, 84% SWIPE STRIP ============ -->
+<section class="screen" id="fix-home-banks" data-screen aria-label="Quill home with two bank cards in a horizontal strip">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M18 4v3" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <button class="icon-btn" aria-label="Settings"><svg width="20" height="20"><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="home-main">
+    <div class="bank-strip" aria-label="Bank balances">
+      <article class="balance-card glass-panel">
+        <div class="balance-top">
+          <span class="label">BALANCE</span>
+          <span class="bank">Bank Melli</span>
+        </div>
+        <div class="balance-amount">1,526<span class="unit">T</span></div>
+        <div class="balance-meta">Updated 19:07</div>
+        <button class="icon-btn history-btn" aria-label="Bank Melli history">
+          <span><svg width="17" height="17"><use href="#i-history"/></svg></span>
+        </button>
+      </article>
+      <article class="balance-card glass-panel">
+        <div class="balance-top">
+          <span class="label">BALANCE</span>
+          <span class="bank">Saderat</span>
+        </div>
+        <div class="balance-amount">842<span class="unit">T</span></div>
+        <div class="balance-meta">Updated 17:22</div>
+        <button class="icon-btn history-btn" aria-label="Saderat history">
+          <span><svg width="17" height="17"><use href="#i-history"/></svg></span>
+        </button>
+      </article>
+    </div>
+
+    <div class="section-head">
+      <span class="label">MESSAGES</span>
+      <span class="count">12</span>
+    </div>
+
+    <div class="msg-cap">
+      <div class="msg-list">
+        <article class="msg glass-sub">
+          <div class="avatar">S</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+            <p class="msg-text">I'm outside the office with the papers. Come down when you can.</p>
+          </div>
+        </article>
+        <article class="msg glass-sub">
+          <div class="avatar">D</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+            <p class="msg-text">Did you renew the car insurance? Call me when you're free.</p>
+          </div>
+        </article>
+        <article class="msg glass-sub">
+          <div class="avatar">M</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Mina</span><span class="msg-time">Yesterday</span></div>
+            <p class="msg-text">Send me the address of the shoe store. I'll meet you there at six.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-stack">
+    <button class="code-card glass-panel" aria-label="Copy bank code 9570313">
+      <div class="code-top">
+        <span class="label">LATEST CODE</span>
+        <span class="meta">2 min ago</span>
+      </div>
+      <div class="code-row">
+        <span class="code">9570313</span>
+        <span class="copy-tile"><svg><use href="#i-copy"/></svg></span>
+      </div>
+      <div class="code-foot">
+        <span class="meta"><bdi class="fa" dir="rtl">اسنپ</bdi> · 236 T</span>
+        <span class="meta">Tap to copy</span>
+      </div>
+    </button>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab active"><span class="tab-inner"><svg width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 4. HOME — LARGE TYPE, FEWER MESSAGES ============ -->
+<section class="screen large-type" id="fix-home-large" data-screen aria-label="Quill home at large font scale with fewer messages">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M18 4v3" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <button class="icon-btn" aria-label="Settings"><svg width="20" height="20"><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="home-main">
+    <article class="balance-card glass-panel">
+      <div class="balance-top">
+        <span class="label">BALANCE</span>
+        <span class="bank">Bank Melli</span>
+      </div>
+      <div class="balance-amount">1,526<span class="unit">T</span></div>
+      <div class="balance-meta">Updated 19:07</div>
+      <button class="icon-btn history-btn" aria-label="Balance history">
+        <span><svg width="17" height="17"><use href="#i-history"/></svg></span>
+      </button>
+    </article>
+
+    <div class="section-head">
+      <span class="label">MESSAGES</span>
+      <span class="count">12</span>
+    </div>
+
+    <div class="msg-cap clipped">
+      <div class="msg-list">
+        <article class="msg glass-sub">
+          <div class="avatar">S</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Sara</span><span class="msg-time">19:04</span></div>
+            <p class="msg-text">I'm outside the office with the papers. Come down when you can.</p>
+          </div>
+        </article>
+        <article class="msg glass-sub">
+          <div class="avatar">D</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Dad</span><span class="msg-time">18:12</span></div>
+            <p class="msg-text">Did you renew the car insurance? Call me when you're free.</p>
+          </div>
+        </article>
+        <article class="msg glass-sub">
+          <div class="avatar">M</div>
+          <div class="msg-body">
+            <div class="msg-top"><span class="msg-name">Mina</span><span class="msg-time">Yesterday</span></div>
+            <p class="msg-text">Send me the address of the shoe store. I'll meet you there at six.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-stack">
+    <button class="code-card glass-panel" aria-label="Copy bank code 9570313">
+      <div class="code-top">
+        <span class="label">LATEST CODE</span>
+        <span class="meta">2 min ago</span>
+      </div>
+      <div class="code-row">
+        <span class="code">9570313</span>
+        <span class="copy-tile"><svg><use href="#i-copy"/></svg></span>
+      </div>
+      <div class="code-foot">
+        <span class="meta"><bdi class="fa" dir="rtl">اسنپ</bdi> · 236 T</span>
+        <span class="meta">Tap to copy</span>
+      </div>
+    </button>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab active"><span class="tab-inner"><svg width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 5. HOME — EMPTY ============ -->
+<section class="screen" id="fix-home-empty" data-screen aria-label="Quill home empty state without chevrons">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <div class="statusbar">
+    <span>19:09</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M18 4v3" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="app-head">
+    <div class="brand">
+      <span class="brand-mark"><svg><use href="#i-ku"/></svg></span>
+      <span>Quill</span>
+    </div>
+    <button class="icon-btn" aria-label="Settings"><svg width="20" height="20"><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="home-main">
+    <article class="balance-card glass-panel">
+      <div class="balance-top">
+        <span class="label">BALANCE</span>
+      </div>
+      <div class="balance-amount empty">—</div>
+      <div class="balance-meta">No balance message yet</div>
+    </article>
+
+    <div class="section-head">
+      <span class="label">MESSAGES</span>
+      <span class="count">0</span>
+    </div>
+
+    <p class="empty-note">No messages yet</p>
+  </div>
+
+  <div class="bottom-stack">
+    <button class="code-card glass-panel" aria-label="No code yet" disabled>
+      <div class="code-top">
+        <span class="label">LATEST CODE</span>
+      </div>
+      <div class="code-row">
+        <span class="code empty">—</span>
+        <span class="copy-tile muted"><svg><use href="#i-copy"/></svg></span>
+      </div>
+      <div class="code-foot">
+        <span class="meta">No code yet</span>
+      </div>
+    </button>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab active"><span class="tab-inner"><svg width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 6. MESSAGES — NORMAL LIST ============ -->
+<section class="screen" id="fix-msgs" data-screen aria-label="Messages list with the More button">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M18 4v3" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar">
+    <h1>Messages</h1>
+    <button class="icon-btn" aria-label="Search messages"><svg width="20" height="20"><use href="#i-search"/></svg></button>
+    <button class="icon-btn" aria-label="More options"><svg width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="filters">
+    <button class="chip active">All <span class="n">7</span></button>
+    <button class="chip">Contacts <span class="n">6</span></button>
+    <button class="chip">Unknown <span class="n">3</span></button>
+    <button class="chip">Blocked <span class="n">2</span></button>
+  </div>
+
+  <div class="threads">
+    <button class="thread unread">
+      <span class="avatar">S</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Sara Nolan</span><span class="time">09:42</span></span>
+        <span class="thread-bottom"><span class="snippet">Perfect. I'll bring the charger.</span><span class="badge">2</span></span>
+      </span>
+    </button>
+    <button class="thread">
+      <span class="avatar">D</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Dad</span><span class="time">08:15</span></span>
+        <span class="thread-bottom"><span class="snippet">Call me when you're free.</span></span>
+      </span>
+    </button>
+    <button class="thread unread">
+      <span class="avatar">S</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Snapp</span><span class="time">Yesterday</span></span>
+        <span class="thread-bottom"><span class="snippet">Your trip is complete. 236 T</span><span class="dot" aria-label="Unread"></span></span>
+      </span>
+    </button>
+    <button class="thread">
+      <span class="avatar">D</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Digikala</span><span class="time">Mon</span></span>
+        <span class="thread-bottom"><span class="snippet">Your order #48213 has shipped.</span></span>
+      </span>
+    </button>
+    <button class="thread">
+      <span class="avatar fa">م</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name fa" lang="fa">مریم احمدی</span><span class="time">Sun</span></span>
+        <span class="thread-bottom"><span class="snippet fa" lang="fa">فردا ساعت ۶ می‌بینمت.</span></span>
+      </span>
+    </button>
+    <button class="thread">
+      <span class="avatar">B</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Bank Melli</span><span class="time">Sun</span></span>
+        <span class="thread-bottom"><span class="snippet">Purchase 236 T · Balance 1,526 T</span></span>
+      </span>
+    </button>
+    <button class="thread">
+      <span class="avatar">+</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">+98 912 345 6789</span><span class="time">Sun</span></span>
+        <span class="thread-bottom"><span class="snippet">Congratulations! You have won a prize.</span><span class="badge">1</span></span>
+      </span>
+    </button>
+  </div>
+
+  <button class="fab" aria-label="New message"><svg width="24" height="24"><use href="#i-plus"/></svg></button>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab active"><span class="tab-inner"><svg width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 7. MESSAGES — MORE MENU ============ -->
+<section class="screen" id="fix-msgs-more" data-screen aria-label="Messages with the More menu open">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M18 4v3" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="topbar">
+    <h1>Messages</h1>
+    <button class="icon-btn" aria-label="Search messages"><svg width="20" height="20"><use href="#i-search"/></svg></button>
+    <button class="icon-btn on" aria-label="More options" aria-expanded="true"><svg width="20" height="20"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="filters">
+    <button class="chip active">All <span class="n">7</span></button>
+    <button class="chip">Contacts <span class="n">6</span></button>
+    <button class="chip">Unknown <span class="n">3</span></button>
+    <button class="chip">Blocked <span class="n">2</span></button>
+  </div>
+
+  <div class="threads">
+    <button class="thread unread">
+      <span class="avatar">S</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Sara Nolan</span><span class="time">09:42</span></span>
+        <span class="thread-bottom"><span class="snippet">Perfect. I'll bring the charger.</span><span class="badge">2</span></span>
+      </span>
+    </button>
+    <button class="thread">
+      <span class="avatar">D</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Dad</span><span class="time">08:15</span></span>
+        <span class="thread-bottom"><span class="snippet">Call me when you're free.</span></span>
+      </span>
+    </button>
+    <button class="thread unread">
+      <span class="avatar">S</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Snapp</span><span class="time">Yesterday</span></span>
+        <span class="thread-bottom"><span class="snippet">Your trip is complete. 236 T</span><span class="dot" aria-label="Unread"></span></span>
+      </span>
+    </button>
+    <button class="thread">
+      <span class="avatar">D</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Digikala</span><span class="time">Mon</span></span>
+        <span class="thread-bottom"><span class="snippet">Your order #48213 has shipped.</span></span>
+      </span>
+    </button>
+    <button class="thread">
+      <span class="avatar fa">م</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name fa" lang="fa">مریم احمدی</span><span class="time">Sun</span></span>
+        <span class="thread-bottom"><span class="snippet fa" lang="fa">فردا ساعت ۶ می‌بینمت.</span></span>
+      </span>
+    </button>
+  </div>
+
+  <div class="menu" role="menu" aria-label="Message options">
+    <button class="menu-row" role="menuitem"><svg width="18" height="18"><use href="#i-mail-open"/></svg>Mark all as read</button>
+    <button class="menu-row" role="menuitem"><svg width="18" height="18"><use href="#i-check-all"/></svg>Select conversations</button>
+  </div>
+
+  <button class="fab" aria-label="New message"><svg width="24" height="24"><use href="#i-plus"/></svg></button>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab active"><span class="tab-inner"><svg width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 8. MESSAGES — SELECTION, TWO KNOWN ============ -->
+<section class="screen" id="fix-msgs-select" data-screen aria-label="Messages in selection mode with two known threads selected">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M18 4v3" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="selectbar">
+    <button class="icon-btn" aria-label="Close selection"><svg width="20" height="20"><use href="#i-close"/></svg></button>
+    <span class="select-title">2 selected</span>
+    <button class="icon-btn" aria-label="Select all visible conversations"><svg width="20" height="20"><use href="#i-check-all"/></svg></button>
+    <button class="icon-btn" aria-label="Mark as read"><svg width="20" height="20"><use href="#i-mail-open"/></svg></button>
+    <button class="icon-btn" aria-label="Mark as unread"><svg width="20" height="20"><use href="#i-mail"/></svg></button>
+    <button class="icon-btn loss-icon" aria-label="Delete conversations"><svg width="20" height="20"><use href="#i-trash"/></svg></button>
+  </header>
+
+  <div class="threads">
+    <button class="thread unread selected" aria-pressed="true">
+      <span class="avatar"><svg><use href="#i-check"/></svg></span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Sara Nolan</span><span class="time">09:42</span></span>
+        <span class="thread-bottom"><span class="snippet">Perfect. I'll bring the charger.</span><span class="badge">2</span></span>
+      </span>
+    </button>
+    <button class="thread selected" aria-pressed="true">
+      <span class="avatar"><svg><use href="#i-check"/></svg></span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Dad</span><span class="time">08:15</span></span>
+        <span class="thread-bottom"><span class="snippet">Call me when you're free.</span></span>
+      </span>
+    </button>
+    <button class="thread unread" aria-pressed="false">
+      <span class="avatar">S</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Snapp</span><span class="time">Yesterday</span></span>
+        <span class="thread-bottom"><span class="snippet">Your trip is complete. 236 T</span><span class="dot" aria-label="Unread"></span></span>
+      </span>
+    </button>
+    <button class="thread" aria-pressed="false">
+      <span class="avatar">D</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Digikala</span><span class="time">Mon</span></span>
+        <span class="thread-bottom"><span class="snippet">Your order #48213 has shipped.</span></span>
+      </span>
+    </button>
+    <button class="thread" aria-pressed="false">
+      <span class="avatar fa">م</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name fa" lang="fa">مریم احمدی</span><span class="time">Sun</span></span>
+        <span class="thread-bottom"><span class="snippet fa" lang="fa">فردا ساعت ۶ می‌بینمت.</span></span>
+      </span>
+    </button>
+    <button class="thread" aria-pressed="false">
+      <span class="avatar">B</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Bank Melli</span><span class="time">Sun</span></span>
+        <span class="thread-bottom"><span class="snippet">Purchase 236 T · Balance 1,526 T</span></span>
+      </span>
+    </button>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab active"><span class="tab-inner"><svg width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 9. MESSAGES — SELECTION, UNKNOWN ONLY ============ -->
+<section class="screen" id="fix-msgs-select-unknown" data-screen aria-label="Messages in selection mode with unknown threads selected and Block shown">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M18 4v3" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="selectbar">
+    <button class="icon-btn" aria-label="Close selection"><svg width="20" height="20"><use href="#i-close"/></svg></button>
+    <span class="select-title">2 selected</span>
+    <button class="icon-btn" aria-label="Select all visible conversations"><svg width="20" height="20"><use href="#i-check-all"/></svg></button>
+    <button class="icon-btn" aria-label="Mark as read"><svg width="20" height="20"><use href="#i-mail-open"/></svg></button>
+    <button class="icon-btn" aria-label="Mark as unread"><svg width="20" height="20"><use href="#i-mail"/></svg></button>
+    <button class="icon-btn loss-icon" aria-label="Block senders"><svg width="20" height="20"><use href="#i-block"/></svg></button>
+    <button class="icon-btn loss-icon" aria-label="Delete conversations"><svg width="20" height="20"><use href="#i-trash"/></svg></button>
+  </header>
+
+  <div class="threads">
+    <button class="thread selected" aria-pressed="true">
+      <span class="avatar"><svg><use href="#i-check"/></svg></span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">+98 912 345 6789</span><span class="time">11:02</span></span>
+        <span class="thread-bottom"><span class="snippet">Congratulations! You have won a prize.</span><span class="badge">1</span></span>
+      </span>
+    </button>
+    <button class="thread selected" aria-pressed="true">
+      <span class="avatar"><svg><use href="#i-check"/></svg></span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">3000 1234</span><span class="time">Yesterday</span></span>
+        <span class="thread-bottom"><span class="snippet">Your subscription is expiring today.</span></span>
+      </span>
+    </button>
+    <button class="thread" aria-pressed="false">
+      <span class="avatar">?</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">+98 901 222 3344</span><span class="time">Yesterday</span></span>
+        <span class="thread-bottom"><span class="snippet">Your loan is approved. Open the link to claim.</span></span>
+      </span>
+    </button>
+    <button class="thread unread" aria-pressed="false">
+      <span class="avatar">S</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Sara Nolan</span><span class="time">09:42</span></span>
+        <span class="thread-bottom"><span class="snippet">Perfect. I'll bring the charger.</span><span class="badge">2</span></span>
+      </span>
+    </button>
+    <button class="thread" aria-pressed="false">
+      <span class="avatar">D</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Dad</span><span class="time">08:15</span></span>
+        <span class="thread-bottom"><span class="snippet">Call me when you're free.</span></span>
+      </span>
+    </button>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab active"><span class="tab-inner"><svg width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+<!-- ============ 10. MESSAGES — DELETE CONFIRMATION ============ -->
+<section class="screen" id="fix-msgs-delete" data-screen aria-label="Delete two selected conversations confirmation">
+  <div class="statusbar">
+    <span>9:41</span>
+    <span class="status-icons">
+      <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="5.5" width="3" height="6.5" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="14" height="11" viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.2a9 9 0 0 1 11 0"/><path d="M3.8 6.6a5.5 5.5 0 0 1 6.4 0"/><path d="M6.2 9a1.6 1.6 0 0 1 1.6 0"/></svg>
+      <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="15" height="9" rx="2.5" stroke-width="1"/><rect x="2.5" y="2.5" width="11.5" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M18 4v3" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+  </div>
+
+  <header class="selectbar">
+    <button class="icon-btn" aria-label="Close selection"><svg width="20" height="20"><use href="#i-close"/></svg></button>
+    <span class="select-title">2 selected</span>
+    <button class="icon-btn" aria-label="Select all visible conversations"><svg width="20" height="20"><use href="#i-check-all"/></svg></button>
+    <button class="icon-btn" aria-label="Mark as read"><svg width="20" height="20"><use href="#i-mail-open"/></svg></button>
+    <button class="icon-btn" aria-label="Mark as unread"><svg width="20" height="20"><use href="#i-mail"/></svg></button>
+    <button class="icon-btn loss-icon" aria-label="Delete conversations"><svg width="20" height="20"><use href="#i-trash"/></svg></button>
+  </header>
+
+  <div class="threads">
+    <button class="thread unread selected" aria-pressed="true">
+      <span class="avatar"><svg><use href="#i-check"/></svg></span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Sara Nolan</span><span class="time">09:42</span></span>
+        <span class="thread-bottom"><span class="snippet">Perfect. I'll bring the charger.</span><span class="badge">2</span></span>
+      </span>
+    </button>
+    <button class="thread selected" aria-pressed="true">
+      <span class="avatar"><svg><use href="#i-check"/></svg></span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Dad</span><span class="time">08:15</span></span>
+        <span class="thread-bottom"><span class="snippet">Call me when you're free.</span></span>
+      </span>
+    </button>
+    <button class="thread unread" aria-pressed="false">
+      <span class="avatar">S</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Snapp</span><span class="time">Yesterday</span></span>
+        <span class="thread-bottom"><span class="snippet">Your trip is complete. 236 T</span><span class="dot" aria-label="Unread"></span></span>
+      </span>
+    </button>
+    <button class="thread" aria-pressed="false">
+      <span class="avatar">D</span>
+      <span class="thread-main">
+        <span class="thread-top"><span class="name">Digikala</span><span class="time">Mon</span></span>
+        <span class="thread-bottom"><span class="snippet">Your order #48213 has shipped.</span></span>
+      </span>
+    </button>
+  </div>
+
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-title">
+    <h2 id="delete-title">Delete 2 conversations?</h2>
+    <p>This removes every message in these conversations from this phone. Blocked senders stay blocked.</p>
+    <div class="dialog-actions">
+      <button class="text-btn cancel">Cancel</button>
+      <button class="text-btn danger">Delete</button>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-home"/></svg>Home</span></button>
+    <button class="tab active"><span class="tab-inner"><svg width="20" height="20"><use href="#i-message"/></svg>Messages</span></button>
+    <button class="tab"><span class="tab-inner"><svg width="20" height="20"><use href="#i-settings"/></svg>Settings</span></button>
+  </nav>
+  <div class="gesture-bar"><span></span></div>
+</section>
+
+</body>
+</html>

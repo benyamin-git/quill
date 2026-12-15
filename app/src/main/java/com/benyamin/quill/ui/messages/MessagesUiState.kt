@@ -10,6 +10,8 @@ data class MessagesUiState(
     val counts: Map<ThreadFilter, Int> = emptyMap(),
     val searching: Boolean = false,
     val loading: Boolean = true,
+    val selecting: Boolean = false,
+    val selected: Set<Long> = emptySet(),
 )
 
 sealed interface MessagesEvent {

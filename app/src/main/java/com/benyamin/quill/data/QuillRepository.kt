@@ -60,7 +60,6 @@ class QuillRepository(
     }
 
     suspend fun blockedSenders(): List<BlockedSender> = blocked.list()
-    suspend fun blockedCount(): Int = blocked.count()
 
     suspend fun block(address: String, label: String?) {
         blocked.block(address, label)

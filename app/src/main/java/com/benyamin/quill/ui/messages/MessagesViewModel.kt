@@ -112,6 +112,114 @@ class MessagesViewModel(
         }
     }
 
+    fun enterSelection(threadId: Long? = null) {
+        _state.update {
+            it.copy(
+                selecting = true,
+                selected = if (threadId == null) emptySet() else setOf(threadId),
+            )
+        }
+    }
+
+    fun toggleSelection(threadId: Long) {
+        _state.update { current ->
+            val next = if (threadId in current.selected) {
+                current.selected - threadId
+            } else {
+                current.selected + threadId
+            }
+            current.copy(selected = next)
+        }
+    }
+
+    fun selectAllVisible() {
+        _state.update { current ->
+            val visible = current.threads.map { it.threadId }.toSet()
+            val allSelected = visible.isNotEmpty() && current.selected.containsAll(visible)
+            current.copy(selected = if (allSelected) emptySet() else visible)
+        }
+    }
+
+    fun exitSelection() {
+        _state.update { it.copy(selecting = false, selected = emptySet()) }
+    }
+
+    fun markSelectedRead() {
+        val ids = _state.value.selected
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                ids.forEach { store.markRead(it) }
+            }
+            repository.bump()
+            exitSelection()
+            refresh()
+        }
+    }
+
+    fun markSelectedUnread() {
+        val ids = _state.value.selected
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                ids.forEach { store.markUnread(it) }
+            }
+            repository.bump()
+            exitSelection()
+            refresh()
+        }
+    }
+
+    fun blockSelected() {
+        val selected = _state.value.selected
+        val targets = _state.value.threads.filter {
+            it.threadId in selected && it.kind == ThreadKind.UNKNOWN && !it.blocked
+        }
+        if (targets.isEmpty()) return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                targets.forEach { thread ->
+                    blockedSenders.block(thread.address, thread.displayName)
+                    notifier.cancelMessage(thread.address)
+                }
+            }
+            repository.bump()
+            exitSelection()
+            refresh()
+        }
+    }
+
+    fun deleteSelected() {
+        val selected = _state.value.selected
+        if (selected.isEmpty()) return
+        val targets = _state.value.threads.filter { it.threadId in selected }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                targets.forEach { thread ->
+                    store.deleteThread(thread.threadId)
+                    threadSims.forget(thread.threadId)
+                    notifier.cancelMessage(thread.address)
+                }
+            }
+            repository.bump()
+            exitSelection()
+            refresh()
+        }
+    }
+
+    fun markAllRead() {
+        val ids = _state.value.threads.map { it.threadId }
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                ids.forEach { store.markRead(it) }
+            }
+            repository.bump()
+            exitSelection()
+            refresh()
+        }
+    }
+
     private suspend fun load(filter: ThreadFilter, query: String) {
         val (threads, counts) = withContext(Dispatchers.IO) {
             val all = store.threads(ThreadFilter.ALL, null)
@@ -130,7 +238,13 @@ class MessagesViewModel(
             visible to counts
         }
         _state.update {
-            it.copy(threads = threads, counts = counts, loading = false)
+            val visibleIds = threads.mapTo(HashSet()) { thread -> thread.threadId }
+            it.copy(
+                threads = threads,
+                counts = counts,
+                loading = false,
+                selected = it.selected.filterTo(HashSet()) { id -> id in visibleIds },
+            )
         }
     }
 

@@ -5,7 +5,8 @@
   "scripts": {
     "shots": "node shot.mjs",
     "shots:notifications": "node shot-notifications.mjs",
-    "shots:messenger": "node shot-messenger.mjs"
+    "shots:messenger": "node shot-messenger.mjs",
+    "shots:ui-fixes": "node shot-ui-fixes.mjs"
   },
   "devDependencies": {
     "playwright": "1.65.2"

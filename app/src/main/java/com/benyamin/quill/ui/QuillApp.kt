@@ -186,10 +186,18 @@ fun QuillApp(
                         onSearch = viewModel::startSearch,
                         onQuery = viewModel::setQuery,
                         onCloseSearch = viewModel::closeSearch,
-                        onMore = { nav.navigate("settings") },
                         onBlock = viewModel::block,
                         onUnblock = viewModel::unblock,
                         onDelete = viewModel::deleteThread,
+                        onMarkAllRead = viewModel::markAllRead,
+                        onEnterSelection = viewModel::enterSelection,
+                        onToggleSelection = viewModel::toggleSelection,
+                        onSelectAll = viewModel::selectAllVisible,
+                        onExitSelection = viewModel::exitSelection,
+                        onMarkSelectedRead = viewModel::markSelectedRead,
+                        onMarkSelectedUnread = viewModel::markSelectedUnread,
+                        onBlockSelected = viewModel::blockSelected,
+                        onDeleteSelected = viewModel::deleteSelected,
                         onEvent = { event ->
                             when (event) {
                                 MessagesEvent.RequestRole -> onDefaultSms()
@@ -381,7 +389,6 @@ fun QuillApp(
                             container.repository,
                             container.settings,
                             container.permissions,
-                            container.messaging,
                         ),
                     )
                     val ui by viewModel.state.collectAsStateWithLifecycle()
@@ -397,8 +404,6 @@ fun QuillApp(
                         balanceNotifications = ui.balanceNotifications,
                         messageNotifications = ui.messageNotifications,
                         notifyUnknown = ui.notifyUnknown,
-                        unknownCount = ui.unknownCount,
-                        blockedCount = ui.blockedCount,
                         onAddSender = viewModel::addSender,
                         onRemoveSender = viewModel::removeSender,
                         onToggleCodes = viewModel::setCodeNotifications,
@@ -406,10 +411,6 @@ fun QuillApp(
                         onToggleMessages = viewModel::setMessageNotifications,
                         onToggleUnknown = viewModel::setUnknownNotifications,
                         onOpenGuide = { nav.navigate("guide") },
-                        onOpenFilter = { filter ->
-                            nav.navigate("messages?filter=${filter.name}")
-                        },
-                        onDefaultSms = onDefaultSms,
                     )
                 }
             }

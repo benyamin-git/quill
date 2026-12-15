@@ -17,7 +17,7 @@ class ContactDirectory(private val context: Context) : ContactLookup {
     private var names: Map<String, String> = emptyMap()
 
     override fun nameFor(address: String): String? {
-        val key = PhoneNumbers.last10(address) ?: return null
+        val key = PhoneNumbers.lookupKey(address) ?: return null
         return names[key]
     }
 
@@ -52,7 +52,7 @@ class ContactDirectory(private val context: Context) : ContactLookup {
             .take(limit)
     }
 
-    /** Rebuilds the last-10-digits cache; no permission means an empty map. */
+    /** Rebuilds the lookup-key cache; no permission means an empty map. */
     fun refresh() {
         if (!hasAccess()) {
             names = emptyMap()
@@ -68,7 +68,7 @@ class ContactDirectory(private val context: Context) : ContactLookup {
                 null,
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
-                    val key = PhoneNumbers.last10(cursor.getString(0) ?: continue) ?: continue
+                    val key = PhoneNumbers.lookupKey(cursor.getString(0) ?: continue) ?: continue
                     val name = cursor.getString(1) ?: continue
                     result.putIfAbsent(key, name)
                 }
