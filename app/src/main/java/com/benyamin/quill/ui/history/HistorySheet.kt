@@ -91,7 +91,6 @@ fun HistorySheet(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.50f))
                 .pointerInput(onDismiss) {
                     detectTapGestures(onTap = { onDismiss() })
                 },
@@ -152,6 +151,7 @@ fun HistorySheet(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.4).sp,
+                    color = QuillColors.Text,
                 )
                 Box(
                     Modifier
@@ -238,6 +238,7 @@ private fun BalanceRow(event: BalanceEvent) {
                     },
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
+                    color = QuillColors.Text,
                 )
                 Text(
                     clockTime(event.occurredAt, ZoneId.systemDefault()),

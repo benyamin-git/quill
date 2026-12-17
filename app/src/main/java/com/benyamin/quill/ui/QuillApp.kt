@@ -3,6 +3,7 @@ package com.benyamin.quill.ui
 import android.content.Intent
 import android.net.Uri
 import android.provider.ContactsContract
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -125,316 +127,326 @@ fun QuillApp(
                 }
             }
         }
+        val historyBank = historyBankId?.let { id ->
+            mainState.balances.firstOrNull { it.bankId == id }
+        }
+        val historyOpen = route == "main" && historyBank != null
         Box(Modifier.fillMaxSize()) {
-            Column(
+            Box(
                 Modifier
                     .fillMaxSize()
                     .hazeSource(historyHaze),
             ) {
-            NavHost(
-                navController = nav,
-                startDestination = start,
-                modifier = Modifier.weight(1f),
-            ) {
-                composable("main") {
-                    LaunchedEffect(status.ready, bypassed) {
-                        if (!status.ready && !bypassed) {
-                            nav.replaceWith("guide")
-                        }
-                    }
-                    MainScreen(
-                        state = mainState,
-                        now = mainNow,
-                        onHistory = { bankId ->
-                            historyBankId = bankId
-                            mainViewModel.openHistory(bankId)
-                        },
-                        onCopyCode = onCopyCode,
-                    )
-                }
-                composable(
-                    route = "messages?filter={filter}",
-                    arguments = listOf(
-                        navArgument("filter") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        },
-                    ),
-                ) { backStack ->
-                    val initialFilter = ThreadFilter.entries.firstOrNull {
-                        it.name == backStack.arguments?.getString("filter")
-                    } ?: ThreadFilter.ALL
-                    val viewModel: MessagesViewModel = viewModel(
-                        factory = MessagesViewModel.Factory(
-                            store = container.messaging,
-                            blockedSenders = container.blockedSenders,
-                            threadSims = container.threadSims,
-                            notifier = container.notifier,
-                            repository = container.repository,
-                            initialFilter = initialFilter,
-                        ),
-                    )
-                    val state by viewModel.state.collectAsStateWithLifecycle()
-                    LifecycleResumeEffect(Unit) {
-                        viewModel.refresh()
-                        onPauseOrDispose {}
-                    }
-                    MessagesScreen(
-                        state = state,
-                        readOnly = status.readOnly,
-                        onFilter = viewModel::setFilter,
-                        onSearch = viewModel::startSearch,
-                        onQuery = viewModel::setQuery,
-                        onCloseSearch = viewModel::closeSearch,
-                        onBlock = viewModel::block,
-                        onUnblock = viewModel::unblock,
-                        onDelete = viewModel::deleteThread,
-                        onMarkAllRead = viewModel::markAllRead,
-                        onEnterSelection = viewModel::enterSelection,
-                        onToggleSelection = viewModel::toggleSelection,
-                        onSelectAll = viewModel::selectAllVisible,
-                        onExitSelection = viewModel::exitSelection,
-                        onMarkSelectedRead = viewModel::markSelectedRead,
-                        onMarkSelectedUnread = viewModel::markSelectedUnread,
-                        onBlockSelected = viewModel::blockSelected,
-                        onDeleteSelected = viewModel::deleteSelected,
-                        onEvent = { event ->
-                            when (event) {
-                                MessagesEvent.RequestRole -> onDefaultSms()
-                                MessagesEvent.ClearSearch -> viewModel.closeSearch()
-                                MessagesEvent.NewMessage ->
-                                    nav.navigate("new-message?address=&body=")
-                                is MessagesEvent.OpenThread -> {
-                                    val address = state.threads
-                                        .firstOrNull { it.threadId == event.threadId }
-                                        ?.address
-                                        .orEmpty()
-                                    nav.navigate(
-                                        "conversation/${event.threadId}" +
-                                            "?address=${Uri.encode(address)}",
-                                    )
+                Column(Modifier.fillMaxSize()) {
+                    NavHost(
+                        navController = nav,
+                        startDestination = start,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        composable("main") {
+                            LaunchedEffect(status.ready, bypassed) {
+                                if (!status.ready && !bypassed) {
+                                    nav.replaceWith("guide")
                                 }
                             }
-                        },
-                    )
-                }
-                composable(
-                    route = "conversation/{threadId}?address={address}",
-                    arguments = listOf(
-                        navArgument("threadId") { type = NavType.LongType },
-                        navArgument("address") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        },
-                        navArgument("body") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        },
-                    ),
-                ) { backStack ->
-                    val threadId = backStack.arguments?.getLong("threadId") ?: 0L
-                    val address = backStack.arguments?.getString("address").orEmpty()
-                    val draft = backStack.arguments?.getString("body").orEmpty()
-                    val viewModel: ConversationViewModel = viewModel(
-                        factory = ConversationViewModel.Factory(
-                            threadId = threadId,
-                            initialAddress = address,
-                            initialDraft = draft,
-                            context = context,
-                            messaging = container.messaging,
-                            contacts = container.contacts,
-                            blockedSenders = container.blockedSenders,
-                            threadSims = container.threadSims,
-                            repository = container.repository,
-                            sender = container.smsSender,
-                            role = container.smsRole,
-                            notifier = container.notifier,
-                            appScope = container.appScope,
-                        ),
-                    )
-                    val state by viewModel.state.collectAsStateWithLifecycle()
-                    val now by produceState(System.currentTimeMillis()) {
-                        while (true) {
-                            value = System.currentTimeMillis()
-                            delay(60_000)
+                            MainScreen(
+                                state = mainState,
+                                now = mainNow,
+                                onHistory = { bankId ->
+                                    historyBankId = bankId
+                                    mainViewModel.openHistory(bankId)
+                                },
+                                onCopyCode = onCopyCode,
+                            )
                         }
-                    }
-                    LifecycleResumeEffect(Unit) {
-                        viewModel.refresh()
-                        onPauseOrDispose {}
-                    }
-                    ConversationScreen(
-                        state = state,
-                        now = now,
-                        onBack = { nav.popBackStack() },
-                        onCall = { target ->
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_DIAL,
-                                    Uri.fromParts("tel", target, null),
+                        composable(
+                            route = "messages?filter={filter}",
+                            arguments = listOf(
+                                navArgument("filter") {
+                                    type = NavType.StringType
+                                    defaultValue = ""
+                                },
+                            ),
+                        ) { backStack ->
+                            val initialFilter = ThreadFilter.entries.firstOrNull {
+                                it.name == backStack.arguments?.getString("filter")
+                            } ?: ThreadFilter.ALL
+                            val viewModel: MessagesViewModel = viewModel(
+                                factory = MessagesViewModel.Factory(
+                                    store = container.messaging,
+                                    blockedSenders = container.blockedSenders,
+                                    threadSims = container.threadSims,
+                                    notifier = container.notifier,
+                                    repository = container.repository,
+                                    initialFilter = initialFilter,
                                 ),
                             )
-                        },
-                        onAddContact = { target ->
-                            runCatching {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_INSERT,
-                                        ContactsContract.Contacts.CONTENT_URI,
-                                    ).putExtra(ContactsContract.Intents.Insert.PHONE, target),
-                                )
+                            val state by viewModel.state.collectAsStateWithLifecycle()
+                            LifecycleResumeEffect(Unit) {
+                                viewModel.refresh()
+                                onPauseOrDispose {}
                             }
-                        },
-                        onDraft = viewModel::setDraft,
-                        onSend = viewModel::send,
-                        onRetry = viewModel::retry,
-                        onLoadEarlier = viewModel::loadEarlier,
-                        onSelectSub = viewModel::selectSub,
-                        onCopyCode = onCopyCode,
-                        onCopyMessage = { body -> context.copyMessage(body) },
-                        onForward = { body ->
-                            // Task 10's New message screen consumes this request.
-                            container.composeRequest.value = ComposeRequest(
-                                address = "",
-                                body = body,
-                            )
-                        },
-                        onDeleteMessage = viewModel::deleteMessage,
-                        onBlock = viewModel::block,
-                        onUnblock = viewModel::unblock,
-                        onDeleteConversation = {
-                            viewModel.deleteConversation()
-                            nav.popBackStack()
-                        },
-                    )
-                }
-                composable(
-                    route = "new-message?address={address}&body={body}",
-                    arguments = listOf(
-                        navArgument("address") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        },
-                        navArgument("body") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        },
-                    ),
-                ) { backStack ->
-                    val address = backStack.arguments?.getString("address").orEmpty()
-                    val body = backStack.arguments?.getString("body").orEmpty()
-                    val viewModel: NewMessageViewModel = viewModel(
-                        factory = NewMessageViewModel.Factory(
-                            initialAddress = address,
-                            initialBody = body,
-                            contacts = container.contacts,
-                            messaging = container.messaging,
-                            sender = container.smsSender,
-                            role = container.smsRole,
-                        ),
-                    )
-                    val ui by viewModel.state.collectAsStateWithLifecycle()
-                    LifecycleResumeEffect(Unit) {
-                        viewModel.refresh()
-                        onPauseOrDispose {}
-                    }
-                    NewMessageScreen(
-                        state = ui,
-                        onBack = { nav.popBackStack() },
-                        onTo = viewModel::setTo,
-                        onPick = viewModel::pick,
-                        onClearRecipient = viewModel::clearRecipient,
-                        onBody = viewModel::setBody,
-                        onSend = {
-                            viewModel.send(
-                                onSent = { threadId ->
-                                    nav.navigate(
-                                        "conversation/$threadId" +
-                                            "?address=${Uri.encode(ui.to)}&body=",
-                                    ) {
-                                        popUpTo("new-message?address={address}&body={body}") {
-                                            inclusive = true
+                            MessagesScreen(
+                                state = state,
+                                readOnly = status.readOnly,
+                                onFilter = viewModel::setFilter,
+                                onSearch = viewModel::startSearch,
+                                onQuery = viewModel::setQuery,
+                                onCloseSearch = viewModel::closeSearch,
+                                onBlock = viewModel::block,
+                                onUnblock = viewModel::unblock,
+                                onDelete = viewModel::deleteThread,
+                                onMarkAllRead = viewModel::markAllRead,
+                                onEnterSelection = viewModel::enterSelection,
+                                onToggleSelection = viewModel::toggleSelection,
+                                onSelectAll = viewModel::selectAllVisible,
+                                onExitSelection = viewModel::exitSelection,
+                                onMarkSelectedRead = viewModel::markSelectedRead,
+                                onMarkSelectedUnread = viewModel::markSelectedUnread,
+                                onBlockSelected = viewModel::blockSelected,
+                                onDeleteSelected = viewModel::deleteSelected,
+                                onEvent = { event ->
+                                    when (event) {
+                                        MessagesEvent.RequestRole -> onDefaultSms()
+                                        MessagesEvent.ClearSearch -> viewModel.closeSearch()
+                                        MessagesEvent.NewMessage ->
+                                            nav.navigate("new-message?address=&body=")
+                                        is MessagesEvent.OpenThread -> {
+                                            val address = state.threads
+                                                .firstOrNull { it.threadId == event.threadId }
+                                                ?.address
+                                                .orEmpty()
+                                            nav.navigate(
+                                                "conversation/${event.threadId}" +
+                                                    "?address=${Uri.encode(address)}",
+                                            )
                                         }
                                     }
                                 },
-                                onNeedsRole = onDefaultSms,
                             )
-                        },
-                        onRequestRole = onDefaultSms,
-                    )
-                }
-                composable("guide") {
-                    val fromSettings =
-                        nav.previousBackStackEntry?.destination?.route == "settings"
-                    GuideScreen(
-                        status = status,
-                        requested = requested,
-                        fromSettings = fromSettings,
-                        onRequest = onRequest,
-                        onOpenSettings = onOpenSettings,
-                        onContinue = {
-                            bypassed = true
-                            nav.replaceWith("main")
-                        },
-                        onBack = if (fromSettings) {
-                            { nav.popBackStack() }
-                        } else {
-                            null
-                        },
-                    )
-                }
-                composable("settings") {
-                    val viewModel: SettingsViewModel = viewModel(
-                        factory = SettingsViewModel.Factory(
-                            container.repository,
-                            container.settings,
-                            container.permissions,
-                        ),
-                    )
-                    val ui by viewModel.state.collectAsStateWithLifecycle()
-                    LifecycleResumeEffect(Unit) {
-                        viewModel.refreshStatus()
-                        viewModel.refresh()
-                        onPauseOrDispose {}
-                    }
-                    SettingsScreen(
-                        senders = ui.senders,
-                        status = ui.status,
-                        codeNotifications = ui.codeNotifications,
-                        balanceNotifications = ui.balanceNotifications,
-                        messageNotifications = ui.messageNotifications,
-                        notifyUnknown = ui.notifyUnknown,
-                        onAddSender = viewModel::addSender,
-                        onRemoveSender = viewModel::removeSender,
-                        onToggleCodes = viewModel::setCodeNotifications,
-                        onToggleBalance = viewModel::setBalanceNotifications,
-                        onToggleMessages = viewModel::setMessageNotifications,
-                        onToggleUnknown = viewModel::setUnknownNotifications,
-                        onOpenGuide = { nav.navigate("guide") },
-                    )
-                }
-            }
-            val tab = QuillTab.entries.firstOrNull { it.route == route?.substringBefore('?') }
-            if (tab != null) {
-                QuillBottomBar(
-                    current = tab,
-                    unread = unread > 0,
-                    onSelect = { target ->
-                        if (target.route != route) {
-                            nav.navigate(target.route) {
-                                popUpTo(QuillTab.HOME.route) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
                         }
-                    },
-                )
+                        composable(
+                            route = "conversation/{threadId}?address={address}",
+                            arguments = listOf(
+                                navArgument("threadId") { type = NavType.LongType },
+                                navArgument("address") {
+                                    type = NavType.StringType
+                                    defaultValue = ""
+                                },
+                                navArgument("body") {
+                                    type = NavType.StringType
+                                    defaultValue = ""
+                                },
+                            ),
+                        ) { backStack ->
+                            val threadId = backStack.arguments?.getLong("threadId") ?: 0L
+                            val address = backStack.arguments?.getString("address").orEmpty()
+                            val draft = backStack.arguments?.getString("body").orEmpty()
+                            val viewModel: ConversationViewModel = viewModel(
+                                factory = ConversationViewModel.Factory(
+                                    threadId = threadId,
+                                    initialAddress = address,
+                                    initialDraft = draft,
+                                    context = context,
+                                    messaging = container.messaging,
+                                    contacts = container.contacts,
+                                    blockedSenders = container.blockedSenders,
+                                    threadSims = container.threadSims,
+                                    repository = container.repository,
+                                    sender = container.smsSender,
+                                    role = container.smsRole,
+                                    notifier = container.notifier,
+                                    appScope = container.appScope,
+                                ),
+                            )
+                            val state by viewModel.state.collectAsStateWithLifecycle()
+                            val now by produceState(System.currentTimeMillis()) {
+                                while (true) {
+                                    value = System.currentTimeMillis()
+                                    delay(60_000)
+                                }
+                            }
+                            LifecycleResumeEffect(Unit) {
+                                viewModel.refresh()
+                                onPauseOrDispose {}
+                            }
+                            ConversationScreen(
+                                state = state,
+                                now = now,
+                                onBack = { nav.popBackStack() },
+                                onCall = { target ->
+                                    context.startActivity(
+                                        Intent(
+                                            Intent.ACTION_DIAL,
+                                            Uri.fromParts("tel", target, null),
+                                        ),
+                                    )
+                                },
+                                onAddContact = { target ->
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Intent.ACTION_INSERT,
+                                                ContactsContract.Contacts.CONTENT_URI,
+                                            ).putExtra(ContactsContract.Intents.Insert.PHONE, target),
+                                        )
+                                    }
+                                },
+                                onDraft = viewModel::setDraft,
+                                onSend = viewModel::send,
+                                onRetry = viewModel::retry,
+                                onLoadEarlier = viewModel::loadEarlier,
+                                onSelectSub = viewModel::selectSub,
+                                onCopyCode = onCopyCode,
+                                onCopyMessage = { body -> context.copyMessage(body) },
+                                onForward = { body ->
+                                    // Task 10's New message screen consumes this request.
+                                    container.composeRequest.value = ComposeRequest(
+                                        address = "",
+                                        body = body,
+                                    )
+                                },
+                                onDeleteMessage = viewModel::deleteMessage,
+                                onBlock = viewModel::block,
+                                onUnblock = viewModel::unblock,
+                                onDeleteConversation = {
+                                    viewModel.deleteConversation()
+                                    nav.popBackStack()
+                                },
+                            )
+                        }
+                        composable(
+                            route = "new-message?address={address}&body={body}",
+                            arguments = listOf(
+                                navArgument("address") {
+                                    type = NavType.StringType
+                                    defaultValue = ""
+                                },
+                                navArgument("body") {
+                                    type = NavType.StringType
+                                    defaultValue = ""
+                                },
+                            ),
+                        ) { backStack ->
+                            val address = backStack.arguments?.getString("address").orEmpty()
+                            val body = backStack.arguments?.getString("body").orEmpty()
+                            val viewModel: NewMessageViewModel = viewModel(
+                                factory = NewMessageViewModel.Factory(
+                                    initialAddress = address,
+                                    initialBody = body,
+                                    contacts = container.contacts,
+                                    messaging = container.messaging,
+                                    sender = container.smsSender,
+                                    role = container.smsRole,
+                                ),
+                            )
+                            val ui by viewModel.state.collectAsStateWithLifecycle()
+                            LifecycleResumeEffect(Unit) {
+                                viewModel.refresh()
+                                onPauseOrDispose {}
+                            }
+                            NewMessageScreen(
+                                state = ui,
+                                onBack = { nav.popBackStack() },
+                                onTo = viewModel::setTo,
+                                onPick = viewModel::pick,
+                                onClearRecipient = viewModel::clearRecipient,
+                                onBody = viewModel::setBody,
+                                onSend = {
+                                    viewModel.send(
+                                        onSent = { threadId ->
+                                            nav.navigate(
+                                                "conversation/$threadId" +
+                                                    "?address=${Uri.encode(ui.to)}&body=",
+                                            ) {
+                                                popUpTo("new-message?address={address}&body={body}") {
+                                                    inclusive = true
+                                                }
+                                            }
+                                        },
+                                        onNeedsRole = onDefaultSms,
+                                    )
+                                },
+                                onRequestRole = onDefaultSms,
+                            )
+                        }
+                        composable("guide") {
+                            val fromSettings =
+                                nav.previousBackStackEntry?.destination?.route == "settings"
+                            GuideScreen(
+                                status = status,
+                                requested = requested,
+                                fromSettings = fromSettings,
+                                onRequest = onRequest,
+                                onOpenSettings = onOpenSettings,
+                                onContinue = {
+                                    bypassed = true
+                                    nav.replaceWith("main")
+                                },
+                                onBack = if (fromSettings) {
+                                    { nav.popBackStack() }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                        composable("settings") {
+                            val viewModel: SettingsViewModel = viewModel(
+                                factory = SettingsViewModel.Factory(
+                                    container.repository,
+                                    container.settings,
+                                    container.permissions,
+                                ),
+                            )
+                            val ui by viewModel.state.collectAsStateWithLifecycle()
+                            LifecycleResumeEffect(Unit) {
+                                viewModel.refreshStatus()
+                                viewModel.refresh()
+                                onPauseOrDispose {}
+                            }
+                            SettingsScreen(
+                                senders = ui.senders,
+                                status = ui.status,
+                                codeNotifications = ui.codeNotifications,
+                                balanceNotifications = ui.balanceNotifications,
+                                messageNotifications = ui.messageNotifications,
+                                notifyUnknown = ui.notifyUnknown,
+                                onAddSender = viewModel::addSender,
+                                onRemoveSender = viewModel::removeSender,
+                                onToggleCodes = viewModel::setCodeNotifications,
+                                onToggleBalance = viewModel::setBalanceNotifications,
+                                onToggleMessages = viewModel::setMessageNotifications,
+                                onToggleUnknown = viewModel::setUnknownNotifications,
+                                onOpenGuide = { nav.navigate("guide") },
+                            )
+                        }
+                    }
+                    val tab = QuillTab.entries.firstOrNull { it.route == route?.substringBefore('?') }
+                    if (tab != null) {
+                        QuillBottomBar(
+                            current = tab,
+                            unread = unread > 0,
+                            onSelect = { target ->
+                                if (target.route != route) {
+                                    nav.navigate(target.route) {
+                                        popUpTo(QuillTab.HOME.route) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+                if (historyOpen) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.50f)),
+                    )
+                }
             }
-            }
-            val historyBank = historyBankId?.let { id ->
-                mainState.balances.firstOrNull { it.bankId == id }
-            }
-            if (route == "main" && historyBank != null) {
+            if (historyOpen && historyBank != null) {
                 HistorySheet(
                     bankLabel = historyBank.bankLabel,
                     balanceRial = historyBank.balanceRial,
