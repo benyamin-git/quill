@@ -27,7 +27,7 @@ object QuillColors {
 
     // Glass — approved quiet-field recipe for the OLED home.
     val GlassPanel = Color(0x24060606)
-    val GlassSheet = Color(0x24141414)
+    val GlassMenu = Color(0xAD141414)
     val GlassPanelSub = Color(0x1A000000)
     val GlassTile = Color(0x8C17171A)
     val GlassSheen = Color(0x08FFFFFF)

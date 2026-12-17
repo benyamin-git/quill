@@ -32,9 +32,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -71,10 +74,16 @@ fun HistorySheet(
     BackHandler(onBack = onDismiss)
     val sheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     val style = remember {
+        val saturation = ColorMatrix().apply { setToSaturation(1.15f) }
         HazeBlurStyle {
-            blurRadius(28.dp)
-            colorEffects(listOf(HazeColorEffect.tint(QuillColors.GlassSheet)))
-            fallbackColorEffect(HazeColorEffect.tint(QuillColors.Surface2.copy(alpha = 0.94f)))
+            blurRadius(9.dp)
+            colorEffects(
+                listOf(
+                    HazeColorEffect.colorFilter(ColorFilter.colorMatrix(saturation)),
+                    HazeColorEffect.tint(QuillColors.GlassMenu),
+                ),
+            )
+            fallbackColorEffect(HazeColorEffect.tint(QuillColors.Surface3.copy(alpha = 0.96f)))
             noiseFactor(0f)
         }
     }
@@ -82,7 +91,7 @@ fun HistorySheet(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.40f))
+                .background(Color.Black.copy(alpha = 0.50f))
                 .pointerInput(onDismiss) {
                     detectTapGestures(onTap = { onDismiss() })
                 },
@@ -92,6 +101,13 @@ fun HistorySheet(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .fillMaxHeight(0.81f)
+                .shadow(
+                    elevation = QuillColors.GlassLift,
+                    shape = sheetShape,
+                    clip = false,
+                    ambientColor = QuillColors.GlassShadow,
+                    spotColor = QuillColors.GlassShadow,
+                )
                 .clip(sheetShape)
                 .hazeBlur(input = HazeInput.Sources(hazeState), style = style)
                 .background(
