@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -80,7 +81,7 @@ fun HistorySheet(
             colorEffects(
                 listOf(
                     HazeColorEffect.colorFilter(ColorFilter.colorMatrix(saturation)),
-                    HazeColorEffect.tint(QuillColors.GlassMenu),
+                    HazeColorEffect.tint(QuillColors.GlassSheet),
                 ),
             )
             fallbackColorEffect(HazeColorEffect.tint(QuillColors.Surface3.copy(alpha = 0.96f)))
@@ -109,14 +110,23 @@ fun HistorySheet(
                 )
                 .clip(sheetShape)
                 .hazeBlur(input = HazeInput.Sources(hazeState), style = style)
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(QuillColors.GlassSheen, Color.Transparent),
-                        start = Offset.Zero,
-                        end = Offset.Infinite,
-                    ),
-                )
-                .border(1.dp, QuillColors.Line, sheetShape)
+                .drawBehind {
+                    // CSS linear-gradient(160deg, rgba(255,255,255,0.03), transparent 46%)
+                    val direction = Offset(0.342f, 0.9397f)
+                    val length = size.width * direction.x + size.height * direction.y
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    drawRect(
+                        Brush.linearGradient(
+                            colorStops = arrayOf(
+                                0f to QuillColors.GlassSheen,
+                                0.46f to Color.Transparent,
+                            ),
+                            start = center - direction * (length / 2f),
+                            end = center + direction * (length / 2f),
+                        ),
+                    )
+                }
+                .border(1.dp, QuillColors.GlassBorder, sheetShape)
                 .drawWithContent {
                     drawContent()
                     drawLine(
