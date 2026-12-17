@@ -1,8 +1,10 @@
 package com.benyamin.quill.ui.history
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,8 +12,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,13 +23,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +35,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -49,33 +52,48 @@ import com.benyamin.quill.ui.format.formatSignedT
 import com.benyamin.quill.ui.format.formatT
 import com.benyamin.quill.ui.theme.PersianFamily
 import com.benyamin.quill.ui.theme.QuillColors
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import java.time.ZoneId
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorySheet(
     bankLabel: String,
     balanceRial: Long,
     groups: List<DayGroup>,
+    hazeState: HazeState,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    BackHandler(onBack = onDismiss)
     val sheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        dragHandle = null,
-        shape = sheetShape,
-        containerColor = Color.Transparent,
-        contentColor = QuillColors.Text,
-        tonalElevation = 0.dp,
-        scrimColor = Color.Black.copy(alpha = 0.72f),
-    ) {
+    val style = remember {
+        HazeBlurStyle {
+            blurRadius(28.dp)
+            colorEffects(listOf(HazeColorEffect.tint(QuillColors.GlassSheet)))
+            fallbackColorEffect(HazeColorEffect.tint(QuillColors.Surface2.copy(alpha = 0.94f)))
+            noiseFactor(0f)
+        }
+    }
+    Box(modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.40f))
+                .pointerInput(onDismiss) {
+                    detectTapGestures(onTap = { onDismiss() })
+                },
+        )
         Column(
             Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .fillMaxHeight(0.81f)
                 .clip(sheetShape)
-                .background(QuillColors.GlassSheet)
+                .hazeBlur(input = HazeInput.Sources(hazeState), style = style)
                 .background(
                     Brush.linearGradient(
                         colors = listOf(QuillColors.GlassSheen, Color.Transparent),
@@ -93,6 +111,8 @@ fun HistorySheet(
                         strokeWidth = 1.dp.toPx(),
                     )
                 }
+                .pointerInput(Unit) { detectTapGestures() }
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp),
         ) {
             Spacer(Modifier.height(8.dp))

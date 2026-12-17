@@ -158,9 +158,10 @@ for review; publishing stays manual.
   short-code contacts, message selection and mark read/unread; mockup decisions
   in `docs/mockups/decisions.md`
 - Glass: on — balance and pinned code panels, plus the balance history sheet
-  (tint, sheen, hairline; no separate-window blur); the home backdrop is a
-  quiet field (near-black OLED, one cool pool, vignette); no messenger surface
-  is glass, and message cards are tint-only; recipe `glass`
+  (in-window overlay blurring the screen behind at 28 dp with a light scrim and
+  glass tint); the home backdrop is a quiet field (near-black OLED, one cool
+  pool, vignette); no messenger surface is glass, and message cards are
+  tint-only; recipe `glass`
 - Departures: Ban 2 (glass surfaces) — approved; Ban 7 single lift per glass
   surface; the code card is neutral glass, so the home drops its
   `primary-surface` accent panel and the code digits carry the accent
@@ -419,8 +420,8 @@ Bump the SMS key or clear app data when a re-run is intended.
 - Conversation: day-grouped bubbles, sending/sent/failed states, retry, OTP
   bubble with Copy code, 200-message paging, SIM chip when multiple
   subscriptions exist, and a disabled composer with a role hint when read-only.
-- The balance history is an 81%-height modal sheet with an independent
-  `LazyColumn`, day groups, and day totals.
+- The balance history is an 81%-height in-window glass overlay that blurs the
+  app behind it, with an independent `LazyColumn`, day groups, and day totals.
 - Settings: Bank senders with a dashed add row, Notifications (Codes, Balance,
   Message notifications, Notify unknown senders off by default), the permission
   guide, and the footer `Quill <version> · GPL-3.0 · No internet permission` in
@@ -437,10 +438,11 @@ Bump the SMS key or clear app data when a re-run is intended.
   `savedInstanceState == null`.
 - `QuillTheme` locks layout direction to LTR. Persian user data uses Vazirmatn
   13 sp, isolated from surrounding text; all other UI uses JetBrains Mono.
-- Glass is one tier: `QuietField` is the only `hazeSource`, and `GlassPanel` is
-  the only blurred surface (balance and pinned code). Message cards, the count
-  chip, avatars, and tiles are tint-only; never nest glass in glass or blur a
-  scrolling list.
+- Glass: `QuietField` feeds the panel haze state for `GlassPanel` (balance and
+  pinned code, 9 dp). The app shell feeds a second haze state for the in-window
+  `HistorySheet` overlay, which blurs the screen behind it at 28 dp. Message
+  cards, the count chip, avatars, and tiles are tint-only; never nest glass in
+  glass or blur a scrolling list.
 - The guide still scrolls only as a large-type fallback; keep the compact copy
   and spacing so the five rows and Continue anyway fit at default type on a
   411×891 phone.

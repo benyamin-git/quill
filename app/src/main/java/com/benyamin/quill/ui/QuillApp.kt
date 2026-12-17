@@ -3,6 +3,7 @@ package com.benyamin.quill.ui
 import android.content.Intent
 import android.net.Uri
 import android.provider.ContactsContract
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -49,6 +50,8 @@ import com.benyamin.quill.ui.messages.NewMessageViewModel
 import com.benyamin.quill.ui.settings.SettingsScreen
 import com.benyamin.quill.ui.settings.SettingsViewModel
 import com.benyamin.quill.ui.theme.QuillTheme
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -71,6 +74,17 @@ fun QuillApp(
         val start = remember { if (status.ready) "main" else "guide" }
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route
+        val mainViewModel: MainViewModel = viewModel(
+            factory = MainViewModel.Factory(container.repository, container.messaging),
+        )
+        val mainState by mainViewModel.state.collectAsStateWithLifecycle()
+        val mainNow by mainViewModel.tick.collectAsStateWithLifecycle()
+        val mainHistory by mainViewModel.history.collectAsStateWithLifecycle()
+        var historyBankId by rememberSaveable { mutableStateOf<String?>(null) }
+        val historyHaze = rememberHazeState()
+        LaunchedEffect(route) {
+            if (route != null && route != "main") historyBankId = null
+        }
         val unread by produceState(0, route) {
             container.repository.revision.collect {
                 value = container.messaging.unreadCount()
@@ -111,7 +125,12 @@ fun QuillApp(
                 }
             }
         }
-        Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .hazeSource(historyHaze),
+            ) {
             NavHost(
                 navController = nav,
                 startDestination = start,
@@ -123,33 +142,15 @@ fun QuillApp(
                             nav.replaceWith("guide")
                         }
                     }
-                    val viewModel: MainViewModel = viewModel(
-                        factory = MainViewModel.Factory(container.repository, container.messaging),
-                    )
-                    val state by viewModel.state.collectAsStateWithLifecycle()
-                    val now by viewModel.tick.collectAsStateWithLifecycle()
-                    val history by viewModel.history.collectAsStateWithLifecycle()
-                    var historyBankId by rememberSaveable { mutableStateOf<String?>(null) }
                     MainScreen(
-                        state = state,
-                        now = now,
+                        state = mainState,
+                        now = mainNow,
                         onHistory = { bankId ->
                             historyBankId = bankId
-                            viewModel.openHistory(bankId)
+                            mainViewModel.openHistory(bankId)
                         },
                         onCopyCode = onCopyCode,
                     )
-                    val bank = historyBankId?.let { id ->
-                        state.balances.firstOrNull { it.bankId == id }
-                    }
-                    if (bank != null) {
-                        HistorySheet(
-                            bankLabel = bank.bankLabel,
-                            balanceRial = bank.balanceRial,
-                            groups = groupByDay(history, now, ZoneId.systemDefault()),
-                            onDismiss = { historyBankId = null },
-                        )
-                    }
                 }
                 composable(
                     route = "messages?filter={filter}",
@@ -427,6 +428,19 @@ fun QuillApp(
                             }
                         }
                     },
+                )
+            }
+            }
+            val historyBank = historyBankId?.let { id ->
+                mainState.balances.firstOrNull { it.bankId == id }
+            }
+            if (route == "main" && historyBank != null) {
+                HistorySheet(
+                    bankLabel = historyBank.bankLabel,
+                    balanceRial = historyBank.balanceRial,
+                    groups = groupByDay(mainHistory, mainNow, ZoneId.systemDefault()),
+                    hazeState = historyHaze,
+                    onDismiss = { historyBankId = null },
                 )
             }
         }

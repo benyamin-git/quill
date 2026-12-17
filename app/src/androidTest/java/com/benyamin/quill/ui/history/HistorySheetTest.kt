@@ -1,18 +1,26 @@
 package com.benyamin.quill.ui.history
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.benyamin.quill.data.model.BalanceEvent
 import com.benyamin.quill.data.model.BalanceKind
 import com.benyamin.quill.ui.format.groupByDay
 import com.benyamin.quill.ui.theme.QuillTheme
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,12 +59,17 @@ class HistorySheetTest {
 
         compose.setContent {
             QuillTheme {
-                HistorySheet(
-                    bankLabel = "Bank Melli",
-                    balanceRial = 15_260_000,
-                    groups = groups,
-                    onDismiss = {},
-                )
+                val hazeState = rememberHazeState()
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().hazeSource(hazeState))
+                    HistorySheet(
+                        bankLabel = "Bank Melli",
+                        balanceRial = 15_260_000,
+                        groups = groups,
+                        hazeState = hazeState,
+                        onDismiss = {},
+                    )
+                }
             }
         }
 
@@ -71,5 +84,29 @@ class HistorySheetTest {
         compose.onNodeWithTag("history-list").performScrollToNode(hasText("YESTERDAY"))
         compose.onNodeWithText("YESTERDAY").assertIsDisplayed()
         compose.onNodeWithText("+8 T").assertIsDisplayed()
+    }
+
+    @Test
+    fun closeButtonDismissesTheOverlay() {
+        var dismissed = 0
+        compose.setContent {
+            QuillTheme {
+                val hazeState = rememberHazeState()
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().hazeSource(hazeState))
+                    HistorySheet(
+                        bankLabel = "Bank Melli",
+                        balanceRial = 15_260_000,
+                        groups = emptyList(),
+                        hazeState = hazeState,
+                        onDismiss = { dismissed++ },
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithContentDescription("Close").performClick()
+
+        assertEquals(1, dismissed)
     }
 }
