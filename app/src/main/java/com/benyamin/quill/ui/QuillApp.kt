@@ -133,7 +133,6 @@ fun QuillApp(
                     MainScreen(
                         state = state,
                         now = now,
-                        onSettings = { nav.navigate("settings") },
                         onHistory = { bankId ->
                             historyBankId = bankId
                             viewModel.openHistory(bankId)

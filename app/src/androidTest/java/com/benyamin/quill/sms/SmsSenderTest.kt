@@ -63,6 +63,7 @@ class SmsSenderTest {
         ): List<MessageRow> = emptyList()
 
         override suspend fun markRead(threadId: Long) = Unit
+        override suspend fun markAllRead() = Unit
         override suspend fun markUnread(threadId: Long) = Unit
         override suspend fun unreadCount(): Int = 0
         override suspend fun deleteThread(threadId: Long) = Unit

@@ -1,6 +1,7 @@
 package com.benyamin.quill.ui.history
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -55,19 +59,40 @@ fun HistorySheet(
     groups: List<DayGroup>,
     onDismiss: () -> Unit,
 ) {
+    val sheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         dragHandle = null,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-        containerColor = QuillColors.Surface1,
+        shape = sheetShape,
+        containerColor = Color.Transparent,
         contentColor = QuillColors.Text,
-        scrimColor = Color.Black.copy(alpha = 0.64f),
+        tonalElevation = 0.dp,
+        scrimColor = Color.Black.copy(alpha = 0.72f),
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.81f)
+                .clip(sheetShape)
+                .background(QuillColors.GlassSheet)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(QuillColors.GlassSheen, Color.Transparent),
+                        start = Offset.Zero,
+                        end = Offset.Infinite,
+                    ),
+                )
+                .border(1.dp, QuillColors.Line, sheetShape)
+                .drawWithContent {
+                    drawContent()
+                    drawLine(
+                        color = QuillColors.GlassEdge,
+                        start = Offset(0f, 0f),
+                        end = Offset(size.width, 0f),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                }
                 .padding(horizontal = 16.dp),
         ) {
             Spacer(Modifier.height(8.dp))

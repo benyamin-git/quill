@@ -122,6 +122,22 @@ class MessagingStoreTest {
     }
 
     @Test
+    fun markAllReadClearsEveryUnreadThread() = runBlocking {
+        val first = store.ensureThread(contactAddress).also { threadIds += it }
+        val second = store.ensureThread(unknownAddress).also { threadIds += it }
+        insert(contactAddress, "$marker first", 1_000, threadId = first)
+        insert(unknownAddress, "$marker second", 2_000, threadId = second)
+
+        store.markAllRead()
+
+        val threads = store.threads(ThreadFilter.ALL, null).associateBy { it.threadId }
+        assertFalse(threads.getValue(first).unread)
+        assertFalse(threads.getValue(second).unread)
+        assertTrue(store.messages(first, page = 1).all { it.read })
+        assertTrue(store.messages(second, page = 1).all { it.read })
+    }
+
+    @Test
     fun markingUnreadMarksOnlyTheNewestInboundRowAndTheThread() = runBlocking {
         val thread = store.ensureThread(contactAddress).also { threadIds += it }
         val older = insert(contactAddress, "$marker older", 1_000, threadId = thread)

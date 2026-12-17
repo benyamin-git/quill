@@ -92,16 +92,16 @@ The app has no web server, port, or dashboard registration. Do not add one.
 
 ## Version scheme
 
-The release version defaults to `0.4.0` and is overridden with
+The release version defaults to `0.4.1` and is overridden with
 `-PquillVersion`:
 
 ```bash
-./gradlew :app:packageReleaseApk -PquillVersion=0.4.0
+./gradlew :app:packageReleaseApk -PquillVersion=0.4.1
 ```
 
 - Format: `MAJOR.MINOR.PATCH`; a leading `v` is stripped. Each part must be
   0–99.
-- `versionCode = MAJOR * 10000 + MINOR * 100 + PATCH`; `0.4.0` is `400`.
+- `versionCode = MAJOR * 10000 + MINOR * 100 + PATCH`; `0.4.1` is `401`.
 - `packageReleaseApk` depends on `assembleRelease` and copies the signed APK to
   `dist/Quill-v<version>.apk`. It fails if signing is not configured or the
   release APK is unsigned.
@@ -157,7 +157,8 @@ for review; publishing stays manual.
   fade and 2% grain, compact guide, Settings cleanup with footer in scroll,
   short-code contacts, message selection and mark read/unread; mockup decisions
   in `docs/mockups/decisions.md`
-- Glass: on — balance and pinned code panels only; the home backdrop is a
+- Glass: on — balance and pinned code panels, plus the balance history sheet
+  (tint, sheen, hairline; no separate-window blur); the home backdrop is a
   quiet field (near-black OLED, one cool pool, vignette); no messenger surface
   is glass, and message cards are tint-only; recipe `glass`
 - Departures: Ban 2 (glass surfaces) — approved; Ban 7 single lift per glass

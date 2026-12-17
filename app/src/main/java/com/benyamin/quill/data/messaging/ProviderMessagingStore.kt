@@ -140,6 +140,27 @@ class ProviderMessagingStore(
         Unit
     }
 
+    override suspend fun markAllRead() = withContext(Dispatchers.IO) {
+        try {
+            val read = ContentValues().apply { put(Telephony.Sms.READ, 1) }
+            resolver.update(
+                Telephony.Sms.CONTENT_URI,
+                read,
+                "${Telephony.Sms.READ} = 0",
+                null,
+            )
+            resolver.update(
+                Telephony.Mms.CONTENT_URI,
+                read,
+                "${Telephony.Mms.READ} = 0",
+                null,
+            )
+        } catch (_: SecurityException) {
+            Unit
+        }
+        Unit
+    }
+
     override suspend fun markUnread(threadId: Long) = withContext(Dispatchers.IO) {
         try {
             val args = Bundle().apply {

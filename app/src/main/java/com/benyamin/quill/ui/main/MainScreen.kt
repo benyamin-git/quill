@@ -1,7 +1,6 @@
 package com.benyamin.quill.ui.main
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,14 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,14 +37,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.onSizeChanged
-import com.benyamin.quill.R
 import com.benyamin.quill.ui.components.BalanceCard
 import com.benyamin.quill.ui.components.BrandMark
 import com.benyamin.quill.ui.components.CodeCard
@@ -62,7 +54,6 @@ import dev.chrisbanes.haze.rememberHazeState
 fun MainScreen(
     state: MainUiState,
     now: Long,
-    onSettings: () -> Unit,
     onHistory: (String) -> Unit,
     onCopyCode: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -83,7 +74,7 @@ fun MainScreen(
                 .fillMaxSize()
                 .statusBarsPadding(),
         ) {
-            Header(onSettings)
+            Header()
             Column(
                 Modifier
                     .weight(1f)
@@ -216,29 +207,14 @@ private fun ColumnScope.MessageCap(messages: List<MessageUi>, now: Long) {
 }
 
 @Composable
-private fun Header(onSettings: () -> Unit) {
+private fun Header() {
     Row(
         Modifier
             .fillMaxWidth()
             .height(48.dp)
             .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BrandMark()
-        Box(
-            Modifier
-                .size(48.dp)
-                .clickable(role = Role.Button, onClick = onSettings)
-                .semantics { contentDescription = "Settings" },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_gear),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = QuillColors.Text2,
-            )
-        }
     }
 }

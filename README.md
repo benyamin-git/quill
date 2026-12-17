@@ -14,7 +14,7 @@ no `INTERNET` permission.
 
 | Platform | Download |
 | --- | --- |
-| Android 16+ | [Quill-v0.4.0.apk](https://github.com/benyamin-git/quill/releases/download/v0.4.0/Quill-v0.4.0.apk) · [SHA-256](https://github.com/benyamin-git/quill/releases/download/v0.4.0/Quill-v0.4.0.apk.sha256) |
+| Android 16+ | [Quill-v0.4.1.apk](https://github.com/benyamin-git/quill/releases/download/v0.4.1/Quill-v0.4.1.apk) · [SHA-256](https://github.com/benyamin-git/quill/releases/download/v0.4.1/Quill-v0.4.1.apk.sha256) |
 
 Quill is sideload-only; there is no Play Store or F-Droid build. All releases
 are on the [releases page](https://github.com/benyamin-git/quill/releases).
@@ -154,10 +154,10 @@ from the repo root. Both are gitignored; `scripts/setup-release-signing.sh`
 creates them. The build fails when signing is not configured.
 
 ```bash
-./gradlew :app:packageReleaseApk -PquillVersion=0.4.0
+./gradlew :app:packageReleaseApk -PquillVersion=0.4.1
 ```
 
-The APK is copied to `dist/Quill-v0.4.0.apk`. The release workflow uses the
+The APK is copied to `dist/Quill-v0.4.1.apk`. The release workflow uses the
 `QUILL_KEYSTORE_BASE64`, `QUILL_STORE_PASSWORD`, `QUILL_KEY_ALIAS`, and
 `QUILL_KEY_PASSWORD` secrets, verifies the APK with `apksigner` and `aapt`, and
 creates a draft release with the APK plus its `.sha256` on a `v*` tag.

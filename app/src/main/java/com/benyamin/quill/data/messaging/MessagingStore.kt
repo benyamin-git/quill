@@ -4,6 +4,7 @@ interface MessagingStore {
     suspend fun threads(filter: ThreadFilter, query: String?): List<ThreadSummary>
     suspend fun messages(threadId: Long, page: Int, pageSize: Int = 200): List<MessageRow>
     suspend fun markRead(threadId: Long)
+    suspend fun markAllRead()
     suspend fun markUnread(threadId: Long)
     suspend fun unreadCount(): Int
     suspend fun deleteThread(threadId: Long)

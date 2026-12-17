@@ -17,7 +17,6 @@ import com.benyamin.quill.ui.main.MainUiState
 import com.benyamin.quill.ui.main.MessageUi
 import com.benyamin.quill.ui.theme.QuillTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,7 +62,6 @@ class MainScreenTest {
                 MainScreen(
                     state = state,
                     now = now,
-                    onSettings = {},
                     onHistory = {},
                     onCopyCode = onCopyCode,
                 )
@@ -73,13 +71,11 @@ class MainScreenTest {
 
     @Test
     fun homeShowsBalanceCodeAndCappedMessagesWithoutChevrons() {
-        var settings = false
         compose.setContent {
             QuillTheme {
                 MainScreen(
                     state = state(messageCount = 12),
                     now = now,
-                    onSettings = { settings = true },
                     onHistory = {},
                     onCopyCode = {},
                 )
@@ -96,8 +92,7 @@ class MainScreenTest {
         compose.onNodeWithContentDescription("Show more messages").assertDoesNotExist()
         compose.onNodeWithContentDescription("Show fewer messages").assertDoesNotExist()
         compose.onNodeWithText("12").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        assertTrue(settings)
+        compose.onNodeWithContentDescription("Settings").assertDoesNotExist()
     }
 
     @Test

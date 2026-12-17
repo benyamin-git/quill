@@ -208,12 +208,9 @@ class MessagesViewModel(
     }
 
     fun markAllRead() {
-        val ids = _state.value.threads.map { it.threadId }
-        if (ids.isEmpty()) return
+        if (_state.value.threads.isEmpty()) return
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                ids.forEach { store.markRead(it) }
-            }
+            withContext(Dispatchers.IO) { store.markAllRead() }
             repository.bump()
             exitSelection()
             refresh()
